@@ -4,6 +4,7 @@ import {
   getPromedioPuntajeReglas,
   getPromedioRangoLabel,
 } from '../../utils/promedioPuntajeGuide'
+import { limitarDecimales } from '../../utils/limitarDecimales'
 import { esTotalCalculado, sumarAspectos } from '../../utils/totalesEvaluacion'
 import './EvaluacionEtapaSection.css'
 
@@ -204,7 +205,8 @@ const EvaluacionEtapaSection = ({
                           disabled={isReadOnly}
                           onWheel={(event) => event.currentTarget.blur()}
                           onChange={(event) => {
-                            const value = event.target.value
+                            // Máximo dos decimales: una tercera cifra decimal no se acepta ni al escribir ni al pegar.
+                            const value = limitarDecimales(event.target.value)
                             const parsed = value === '' ? undefined : Number(value)
                             onChangeDraft(item.id, { puntajeAspirante: parsed })
                           }}

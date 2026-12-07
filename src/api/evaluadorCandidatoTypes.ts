@@ -9,6 +9,8 @@ export interface EvaluadorCandidatoDto {
   institucion: string | null
   externo: boolean
   idioma: IdiomaEvaluadorCandidato
+  areasInvestigacion: string | null
+  googleScholar: string | null
   notas: string | null
   activo: boolean
   fechaRegistro: string
@@ -21,5 +23,7 @@ export interface EvaluadorCandidatoRequest {
   institucion?: string
   externo: boolean
   idioma: IdiomaEvaluadorCandidato
+  areasInvestigacion?: string
+  googleScholar?: string
   notas?: string
 }

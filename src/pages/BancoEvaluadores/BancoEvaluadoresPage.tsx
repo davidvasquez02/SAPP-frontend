@@ -20,6 +20,8 @@ const EMPTY_FORM: EvaluadorCandidatoRequest = {
   institucion: '',
   externo: true,
   idioma: 'ES',
+  areasInvestigacion: '',
+  googleScholar: '',
   notas: '',
 }
 
@@ -82,6 +84,8 @@ const BancoEvaluadoresPage = () => {
       institucion: candidato.institucion ?? '',
       externo: candidato.externo,
       idioma: candidato.idioma,
+      areasInvestigacion: candidato.areasInvestigacion ?? '',
+      googleScholar: candidato.googleScholar ?? '',
       notas: candidato.notas ?? '',
     })
     setEditandoId(candidato.id)
@@ -168,6 +172,8 @@ const BancoEvaluadoresPage = () => {
               <label><span>Correo *</span><input type="email" value={formulario.correo} onChange={(e) => setFormulario((v) => v && { ...v, correo: e.target.value })} /></label>
               <label><span>Institución (opcional)</span><input value={formulario.institucion} onChange={(e) => setFormulario((v) => v && { ...v, institucion: e.target.value })} /></label>
               <label className="banco-evaluadores__check"><input type="checkbox" checked={formulario.externo} onChange={(e) => setFormulario((v) => v && { ...v, externo: e.target.checked })} /> Externo a la UIS</label>
+              <label className="banco-evaluadores__wide"><span>Áreas de investigación (opcional)</span><textarea rows={2} value={formulario.areasInvestigacion} onChange={(e) => setFormulario((v) => v && { ...v, areasInvestigacion: e.target.value })} placeholder="Ej. Ingeniería de software, inteligencia artificial aplicada" /></label>
+              <label className="banco-evaluadores__wide"><span>Google Scholar (opcional)</span><input type="url" inputMode="url" value={formulario.googleScholar} onChange={(e) => setFormulario((v) => v && { ...v, googleScholar: e.target.value })} placeholder="https://scholar.google.com/citations?user=..." /></label>
               <label className="banco-evaluadores__wide"><span>Notas (opcional)</span><textarea rows={2} value={formulario.notas} onChange={(e) => setFormulario((v) => v && { ...v, notas: e.target.value })} placeholder="De dónde se conoce, área de interés, etc." /></label>
             </div>
             <div className="banco-evaluadores__form-actions">
@@ -178,7 +184,7 @@ const BancoEvaluadoresPage = () => {
         )}
 
         <div className="banco-evaluadores__filters">
-          <label><span>Buscar por nombre, correo o institución</span><input type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPagina(1) }} placeholder="Ej. Ana o Universidad Nacional" /></label>
+          <label><span>Buscar por nombre, correo, institución o área de investigación</span><input type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPagina(1) }} placeholder="Ej. Ana o Universidad Nacional" /></label>
           <label className="banco-evaluadores__check"><input type="checkbox" checked={mostrarRetirados} onChange={(e) => { setMostrarRetirados(e.target.checked); setPagina(1) }} /> Mostrar retirados</label>
         </div>
 
@@ -196,6 +202,8 @@ const BancoEvaluadoresPage = () => {
                   <th>Nombre</th>
                   <th>Correo</th>
                   <th>Institución</th>
+                  <th>Áreas de investigación</th>
+                  <th>Google Scholar</th>
                   <th>Idioma</th>
                   <th>Estado</th>
                   <th>Acciones</th>
@@ -207,6 +215,12 @@ const BancoEvaluadoresPage = () => {
                     <td>{candidato.tratamiento ? `${candidato.tratamiento} ` : ''}{candidato.nombre}</td>
                     <td>{candidato.correo}</td>
                     <td>{candidato.institucion || '—'}</td>
+                    <td className="banco-evaluadores__areas">{candidato.areasInvestigacion || '—'}</td>
+                    <td>
+                      {candidato.googleScholar ? (
+                        <a href={candidato.googleScholar} target="_blank" rel="noopener noreferrer">Ver perfil</a>
+                      ) : '—'}
+                    </td>
                     <td>{candidato.idioma}</td>
                     <td>
                       <span className={`banco-evaluadores__estado banco-evaluadores__estado--${candidato.activo ? 'activo' : 'retirado'}`}>

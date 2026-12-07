@@ -37,10 +37,18 @@ test('evaluación por etapa: notas, borradores y propiedad de entrevista', async
   const save = v => ui.fireEvent.click(v.getByRole('button', { name: 'Guardar', exact: true }))
   await t.test('notas vacías, negativas y mayores al máximo bloquean guardar', async s => {
     const v = mount(s); await v.findByLabelText('Nota')
-    for (const [value, message] of [['', 'Ingrese un número'], ['-1', 'El puntaje no puede ser negativo'], ['6', 'No puede superar el puntaje máximo'], ['1.234', 'Ingrese un puntaje con máximo dos decimales']]) {
+    for (const [value, message] of [['', 'Ingrese un número'], ['-1', 'El puntaje no puede ser negativo'], ['6', 'No puede superar el puntaje máximo']]) {
       setScore(v, value); assert.ok(v.getByText(message)); assert.equal(v.getByRole('button', { name: 'Guardar' }).disabled, true)
     }
     assert.equal(writes.length, 0)
+  })
+  await t.test('la nota acepta máximo dos decimales: la tercera cifra se descarta al escribir', async s => {
+    const v = mount(s, { etapa: 'ENTREVISTA', roles: ['DOCENTE_POSGRADOS'] }); await v.findByLabelText('Nota')
+    setScore(v, '1.234')
+    assert.equal(v.getByLabelText('Nota').value, '1.23')
+    assert.equal(v.queryByText('Ingrese un puntaje con máximo dos decimales'), null)
+    setScore(v, '1.2')
+    assert.equal(v.getByLabelText('Nota').value, '1.2')
   })
   await t.test('un cero inicial sin registro aparece vacío y se puede calificar con cero', async s => {
     items = [{ ...item(), puntajeAspirante: 0, fechaRegistro: null }]

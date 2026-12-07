@@ -205,3 +205,15 @@
 .banco-evaluadores__header > button:only-child {
   margin-left: auto;
 }
+
+.banco-evaluadores__areas {
+  min-width: 12rem;
+  max-width: 20rem;
+  overflow-wrap: anywhere;
+}
+
+.banco-evaluadores__table-wrap a {
+  color: var(--primary);
+  font-weight: 650;
+  white-space: nowrap;
+}
