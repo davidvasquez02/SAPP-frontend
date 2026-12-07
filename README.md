@@ -1,5 +1,17 @@
 # SAPP Frontend — sistema de apoyo a posgrados EISI–UIS
 
+## PDF de correcciones del evaluador
+
+Al emitir el concepto sobre el documento, el jurado puede adjuntar una rúbrica diligenciada y un PDF con correcciones, comentarios o recomendaciones. Los dos archivos son opcionales e independientes de las observaciones textuales. El estudiante titular y gestión de posgrados pueden descargar el PDF desde la tarjeta del concepto en el detalle de la solicitud, desde que el jurado guarda la evaluación.
+
+La sustentación sigue solicitando la rúbrica diligenciada. Para desplegar el nuevo adjunto, aplicar primero `migration_pdf_correcciones_evaluacion_jurado.sql` del backend privado en la base compartida por los dos backends.
+
+## Subsanación de trabajos de grado
+
+Al guardar la subsanación, el sistema asocia el documento corregido y la carta opcional de respuestas a las observaciones con la nueva ronda. Los jurados activos que aceptaron la invitación y emitieron **Desfavorable** o **Favorable con observaciones** en la ronda anterior reciben un enlace personal al portal. Allí pueden descargar los dos archivos y registrar un nuevo concepto aunque otro jurado ya haya emitido un concepto favorable. Los conceptos favorables se conservan y el cierre de la ronda espera a quienes solicitaron correcciones.
+
+La ruta pública `GET /evaluacion/{token}/carta-respuestas` complementa la descarga existente del documento y utiliza el mismo enlace personal. Desplegar los dos backends contra el mismo esquema y actualizar ambos frontends. La migración `migration_carta_respuestas_evaluacion_tg.sql` del backend privado prepara la columna y el tipo documental opcional en los cinco trámites de grado con jurados.
+
 ## Documento principal de evaluación
 
 Al agregar un evaluador, el SAPP asocia automáticamente el archivo principal vigente de la solicitud. Los códigos confirmados son `ANX-29` para la propuesta de maestría, `ANX-31` para su defensa, `ANX-24` para la propuesta de tesis doctoral, `ANX-26` para su defensa y `ANX-38` para candidatura doctoral. Si falta el archivo o hay más de una versión vigente del tipo requerido, el formulario informa el motivo antes de enviar la invitación.

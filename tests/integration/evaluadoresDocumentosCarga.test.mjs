@@ -18,7 +18,7 @@ test('solo agregar evaluadores reutiliza documentos; las demás acciones conserv
   const browser = await chromium.launch({ headless: true, channel: process.env.SAPP_BROWSER_CHANNEL || 'msedge' })
   t.after(() => browser.close())
 
-  const scenario = async (run, { student = false, failDocuments = false, validarProyecto = false, cartaName = null, jurados = [] } = {}) => {
+  const scenario = async (run, { student = false, failDocuments = false, validarProyecto = false, cartaName = null, jurados = [], estadoInicial } = {}) => {
     const context = await browser.newContext({ acceptDownloads: true })
     const page = await context.newPage()
     page.setDefaultTimeout(8000)
@@ -26,7 +26,7 @@ test('solo agregar evaluadores reutiliza documentos; las demás acciones conserv
       documentsGets: 0, processGets: 0, historyGets: 0, mutations: 0, failDocuments,
       fileId: 101, fileName: 'tesis-original.pdf', cartaName, uploads: [],
       proceso: { id: 9, solicitudAcademicaId: 42, tipoSolicitudCodigo: 'DEF_TESIS_DCC', codigoDocumentoPrincipal: 'ANX-26', titulo: 'Tesis de prueba', programa: 'Doctorado',
-        estadoSolicitud: validarProyecto ? 'EN_VALIDACION_COORDINACION' : student ? 'EN_AJUSTES' : 'JUR_POR_DESIG', documentoEvaluarId: 101, documentoEvaluarNombre: 'tesis-original.pdf',
+        estadoSolicitud: estadoInicial ?? (validarProyecto ? 'EN_VALIDACION_COORDINACION' : student ? 'EN_AJUSTES' : 'JUR_POR_DESIG'), documentoEvaluarId: 101, documentoEvaluarNombre: 'tesis-original.pdf',
         fechaLimiteEvaluacion: '2027-12-01', jurados },
     }
     const solicitud = () => ({ id: 42, estudianteId: 10, estudiante: 'Estudiante de prueba', codigoEstudianteUis: '20260001', programaAcademico: 'Doctorado', tipoSolicitudId: 9, tipoSolicitudCodigo: 'DEF_TESIS_DCC', tipoSolicitud: 'Defensa de tesis doctoral', tipoTramiteCodigo: '1008', estadoId: student ? (state.proceso.estadoSolicitud === 'EN_AJUSTES' ? 16 : 21) : 15, estadoSigla: state.proceso.estadoSolicitud, estado: state.proceso.estadoSolicitud, fechaRegistro: '2026-10-16', fechaResolucion: null, observaciones: null })
@@ -85,6 +85,9 @@ test('solo agregar evaluadores reutiliza documentos; las demás acciones conserv
       if (url.pathname.endsWith('/procesoEvaluacionTg/solicitud/42')) { state.processGets++; return reply(state.proceso) }
       const rubrica = url.pathname.match(/\/evaluaciones\/(\d+)\/rubrica$/)
       if (rubrica) return reply({ nombreArchivo: `rubrica-${rubrica[1]}.pdf`, mimeType: 'application/pdf', contenidoBase64: 'JVBERi0=' })
+      if (url.pathname.endsWith('/procesoEvaluacionTg/solicitud/42/evaluaciones/101/correcciones')) {
+        return reply({ nombreArchivo: 'comentarios-del-jurado.pdf', mimeType: 'application/pdf', contenidoBase64: 'JVBERi0xLjc=' })
+      }
       if (url.pathname.includes('/procesoEvaluacionTg/solicitud/42/documento-evaluar/')) {
         errors.push('La defensa no debe enviar una asignación manual del documento')
         return reply(null, 400)
@@ -145,6 +148,22 @@ test('solo agregar evaluadores reutiliza documentos; las demás acciones conserv
         assert.equal((await descarga).suggestedFilename(), `rubrica-${101 + index}.pdf`)
       }
     }, { jurados })
+  })
+
+  await t.test('estudiante y coordinación descargan el PDF antes de enviar a ajustes', async () => {
+    const jurados = [{ id: 1, nombre: 'Evaluador de prueba', activo: true, estadoInvitacion: 'ACEPTADA', evaluaciones: [
+      { id: 101, ronda: 1, momentoCodigo: 'CONCEPTO_DOCUMENTO', momentoNombre: 'Concepto del documento',
+        conceptoNombre: 'Favorable con observaciones', observaciones: 'Revisar referencias', correccionesDisponible: true },
+    ] }]
+    for (const [student, width] of [[true, 390], [false, 1280]]) {
+      await scenario(async page => {
+        await page.setViewportSize({ width, height: 900 })
+        const region = page.getByRole('region', { name: student ? 'Resultado de la evaluación' : 'Jurados evaluadores' })
+        const boton = region.getByRole('button', { name: 'Descargar PDF de correcciones' })
+        const [descarga] = await Promise.all([page.waitForEvent('download'), boton.click()])
+        assert.equal(descarga.suggestedFilename(), 'comentarios-del-jurado.pdf')
+      }, { student, jurados, estadoInicial: 'EN_EVALUACION' })
+    }
   })
 
   await t.test('las decisiones de coordinación actualizan la ficha y un único histórico en la misma página', async () => {

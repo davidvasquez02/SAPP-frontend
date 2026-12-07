@@ -978,7 +978,7 @@ const SolicitudDetallePage = () => {
             )}
 
             {isEstudiante && procesoEvaluacion && currentEstado !== 'EN_VALIDACION_COORDINACION' && (
-              <ProcesoEvaluacionEstudiante proceso={procesoEvaluacion} />
+              <ProcesoEvaluacionEstudiante solicitudId={solicitud.id} proceso={procesoEvaluacion} />
             )}
 
             {showProcesoEvaluacion && (

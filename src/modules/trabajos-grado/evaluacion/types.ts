@@ -33,6 +33,7 @@ export interface EvaluacionJurado {
   observaciones?: string | null
   rubricaNombreArchivo?: string | null
   rubricaFechaCarga?: string | null
+  correccionesDisponible?: boolean
   fechaRegistro?: string | null
   /** 1 = concepto original; 2 en adelante = los emitidos tras las correcciones del estudiante. */
   ronda?: number | null
@@ -105,6 +106,7 @@ export interface ProcesoEvaluacionTg {
   fechaLimiteEvaluacion?: string | null
   codigoDocumentoPrincipal?: string | null
   documentoEvaluarId?: number | null
+  documentoEvaluarTipoId?: number | null
   documentoEvaluarNombre?: string | null
   cartaRespuestasId?: number | null
   cartaRespuestasNombre?: string | null

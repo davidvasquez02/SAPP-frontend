@@ -6,6 +6,7 @@ import { reactApiHarness } from './helpers/domHarness.mjs'
 test('resultados React: calificaciones, actas, cierre y rúbricas', async t => {
   const ui = await reactApiHarness(t)
   const { default: Panel } = await ui.load('/src/modules/trabajos-grado/evaluacion/ProcesoEvaluacionPanel.tsx')
+  const { default: EvaluacionEstudiante } = await ui.load('/src/modules/trabajos-grado/evaluacion/ProcesoEvaluacionEstudiante.tsx')
   const jurado = (id, nota, activo = true) => ({ id, nombre: `Jurado ${id}`, correo: `jurado${id}@example.test`, institucion: 'UIS', activo, estadoInvitacion: 'ACEPTADA', evaluaciones: [{ id: id * 10, momentoCodigo: 'SUSTENTACION', momentoNombre: 'Sustentación', nota, resultadoNombre: 'Aprobado', observaciones: 'Concepto registrado' }] })
   let proceso, mutations, refreshed, failure, rubricFailure, hold, release, rubricCalls, downloads, blobs, revoked
   const ok = data => Response.json({ ok: true, data })
@@ -21,6 +22,10 @@ test('resultados React: calificaciones, actas, cierre y rúbricas', async t => {
       const path = new URL(url, 'https://example.test').pathname
       if (path.endsWith('/catalogos')) return ok({ modalidades: [], resultados: [{ codigo: 'APROBADO', nombre: 'Aprobado' }, { codigo: 'REPROBADO', nombre: 'Reprobado' }], conceptos: [], momentos: [], estadosInvitacion: [] })
       if (path.endsWith('/solicitud/42')) return ok(proceso)
+      if (path.endsWith('/solicitud/42/evaluaciones/10/correcciones')) {
+        if (rubricFailure) return Response.json({ message: 'PDF no disponible' }, { status: 404 })
+        return ok({ nombreArchivo: 'correcciones.pdf', mimeType: 'application/pdf', contenidoBase64: 'JVBERi0xLjc=' })
+      }
       if (path.endsWith('/resultado')) {
         if (hold) await new Promise(resolve => { release = resolve })
         if (failure) return Response.json({ message: 'Resultado no registrado' }, { status: 409 })
@@ -162,6 +167,32 @@ test('resultados React: calificaciones, actas, cierre y rúbricas', async t => {
     release()
     await view.findByText('Resultado registrado y proceso cerrado.')
     assert.equal(mutations.length, 1)
+  })
+
+  await t.test('estudiante y coordinación pueden descargar el PDF desde el concepto en evaluación', async s => {
+    s.after(ui.cleanup)
+    proceso.estadoSolicitud = 'EN_EVALUACION'
+    proceso.jurados[0].evaluaciones[0] = {
+      id: 10, momentoCodigo: 'CONCEPTO_DOCUMENTO', momentoNombre: 'Concepto sobre el documento',
+      conceptoNombre: 'Desfavorable', observaciones: 'Revisar referencias', correccionesDisponible: true,
+    }
+    const estudiante = ui.render(createElement(EvaluacionEstudiante, { solicitudId: 42, proceso }))
+    const nombre = 'Descargar PDF de correcciones'
+    assert.equal(estudiante.getAllByRole('button', { name: nombre }).length, 1)
+    rubricFailure = true
+    ui.fireEvent.click(estudiante.getByRole('button', { name: nombre }))
+    await estudiante.findByText('No fue posible descargar el PDF de correcciones.')
+    assert.equal(downloads.length, 0)
+    rubricFailure = false
+    ui.fireEvent.click(estudiante.getByRole('button', { name: nombre }))
+    await ui.waitFor(() => assert.equal(downloads[0]?.name, 'correcciones.pdf'))
+    assert.equal(blobs[0].type, 'application/pdf')
+    await ui.cleanup()
+
+    const gestion = ui.render(createElement(Panel, { solicitudId: 42, actas: [], documentos: [], onUpdated: async () => {} }))
+    const control = await gestion.findByRole('button', { name: nombre })
+    ui.fireEvent.click(control)
+    await ui.waitFor(() => assert.equal(downloads[1]?.name, 'correcciones.pdf'))
   })
 
   await t.test('sin archivo de rúbrica no muestra descarga', async s => {

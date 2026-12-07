@@ -85,6 +85,14 @@ export const descargarRubricaDiligenciada = async (evaluacionId: number): Promis
     'No fue posible descargar la rúbrica de evaluación diligenciada.',
   )
 
+type ArchivoCorreccionesDto = Pick<RubricaDiligenciadaDto, 'nombreArchivo' | 'mimeType' | 'contenidoBase64'>
+
+export const descargarCorreccionesJurado = async (solicitudId: number, evaluacionId: number): Promise<ArchivoCorreccionesDto> =>
+  unwrap(
+    await httpGet<ApiResponse<ArchivoCorreccionesDto>>(`${BASE}/solicitud/${solicitudId}/evaluaciones/${evaluacionId}/correcciones`),
+    'No fue posible descargar el PDF de correcciones.',
+  )
+
 export const descargarCartaAgradecimiento = async (solicitudId: number, juradoId: number): Promise<RubricaDiligenciadaDto> =>
   unwrap(
     await httpGet<ApiResponse<RubricaDiligenciadaDto>>(`${BASE}/solicitud/${solicitudId}/jurados/${juradoId}/carta-agradecimiento`),

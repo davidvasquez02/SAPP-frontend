@@ -74,11 +74,9 @@ const AjustesEstudiantePanel = ({
         const codigo = Number(codigoTipoTramite)
         if (!Number.isFinite(codigo)) throw new Error('No fue posible determinar el tipo de trámite del documento.')
         const requirements = await getChecklistDocumentos({ codigoTipoTramite: codigo, tramiteId: solicitudId })
-        setRequirement(
-          enAjustes && process.documentoEvaluarId != null
-            ? requirements.find((item) => item.documentoUploadedResponse?.idDocumento === process.documentoEvaluarId) ?? null
-            : null,
-        )
+        setRequirement(requirements.find((item) => process.documentoEvaluarTipoId != null
+          ? item.idTipoDocumentoTramite === process.documentoEvaluarTipoId
+          : process.documentoEvaluarId != null && item.documentoUploadedResponse?.idDocumento === process.documentoEvaluarId) ?? null)
         setCartaRequirement(requirements.find((item) => item.codigoTipoDocumentoTramite === 'CARTA_RESPUESTAS_TG') ?? null)
       } else {
         setRequirement(null)

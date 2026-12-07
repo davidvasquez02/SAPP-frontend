@@ -71,12 +71,19 @@ export const evaluacionesOrdenadas = (jurado: JuradoEvaluador): EvaluacionJurado
     rondaDeEvaluacion(first) - rondaDeEvaluacion(second)
     || (first.fechaRegistro ?? '').localeCompare(second.fechaRegistro ?? ''))
 
-/** Cuantos jurados activos que aceptaron ya emitieron su concepto de la ronda vigente, y cuantos deben hacerlo. */
+const CONCEPTOS_QUE_SOLICITAN_CORRECCIONES = new Set(['DESFAVORABLE', 'FAVORABLE_CON_OBSERVACIONES'])
+
+/** En una nueva ronda solo cuentan quienes solicitaron correcciones en la anterior. */
 export const progresoConceptosDeLaRonda = (
   jurados: JuradoEvaluador[],
   ronda: number,
 ): { emitidos: number, total: number } => {
-  const evaluadores = jurados.filter((jurado) => jurado.activo)
+  const evaluadores = jurados.filter((jurado) => jurado.activo && (
+    ronda === 1 || (jurado.evaluaciones ?? []).some((evaluacion) =>
+      esConceptoDelDocumento(evaluacion) && rondaDeEvaluacion(evaluacion) === ronda - 1
+      && CONCEPTOS_QUE_SOLICITAN_CORRECCIONES.has(evaluacion.conceptoCodigo ?? ''),
+    )
+  ))
   const emitidos = evaluadores.filter((jurado) => (jurado.evaluaciones ?? []).some(
     (evaluacion) => esConceptoDelDocumento(evaluacion) && rondaDeEvaluacion(evaluacion) === ronda,
   )).length

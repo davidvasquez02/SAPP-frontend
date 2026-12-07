@@ -136,6 +136,18 @@ test('documentos editables y ajustes: validación PDF, carga y reasignación', a
     const before = ui.requests.length; const v = mount(s, Adjustments, { enAjustes: false }); await ui.waitFor(() => assert.equal(v.queryAllByText('Consultando el proceso de evaluación…').length, 0)); assert.equal(v.container.textContent, '')
     assert.equal(ui.requests.slice(before).filter(r => r.url.includes('/document?')).length, 0)
   })
+  await t.test('identifica el tipo del trabajo aunque el checklist muestre una versión distinta', async s => {
+    process.documentoEvaluarTipoId = 4
+    requirements[0].documentoUploadedResponse.idDocumento = 82
+    addCartaRequirement()
+    const v = mount(s, Adjustments)
+    await v.findByRole('button', { name: 'Guardar correcciones' })
+    file(v)
+    selectCarta(v)
+    ui.fireEvent.click(v.getByRole('button', { name: 'Guardar correcciones' }))
+    await ui.waitFor(() => assert.equal(committed, 1))
+    assert.deepEqual(writes.map(w => w.body.tipoDocumentoTramiteId), [7, 4])
+  })
   await t.test('ajustes sin requisito relacionado y PDF inválido impiden envío', async s => {
     requirements = []; let v = mount(s, Adjustments); await v.findByText('No fue posible relacionar el documento en evaluación con los requisitos de esta solicitud.'); await ui.cleanup()
     requirements = [{ idTipoDocumentoTramite: 4, documentoUploadedResponse: { idDocumento: 80 } }]; v = mount(s, Adjustments); await v.findByRole('button', { name: 'Guardar correcciones' }); file(v, 'image/png'); assert.ok(v.getByText('Solo se permiten archivos PDF.')); assert.equal(writes.length, 0)

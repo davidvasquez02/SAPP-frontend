@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createTestServer as createServer } from './helpers/createTestServer.mjs'
 
-const evaluacion = (id, momentoCodigo, ronda, fechaRegistro) => ({ id, momentoCodigo, ronda, fechaRegistro })
+const evaluacion = (id, momentoCodigo, ronda, fechaRegistro, conceptoCodigo) => ({ id, momentoCodigo, ronda, fechaRegistro, conceptoCodigo })
 
 const jurado = (id, activo, evaluaciones) => ({
   id,
@@ -43,12 +43,15 @@ test('rondas de conceptos: etiqueta, orden y progreso', async (t) => {
   assert.deepEqual(evaluacionesOrdenadas(j).map((item) => item.id), [1, 2, 3])
   assert.deepEqual(j.evaluaciones.map((item) => item.id), [3, 2, 1])
 
-  // El progreso cuenta solo los conceptos de la ronda vigente y a los jurados activos.
+  const concepto = (id, ronda, codigo) => evaluacion(id, 'CONCEPTO_DOCUMENTO', ronda, null, codigo)
   const jurados = [
-    jurado(1, true, [evaluacion(1, 'CONCEPTO_DOCUMENTO', 1, '2026-01-01'), evaluacion(2, 'CONCEPTO_DOCUMENTO', 2, '2026-03-01')]),
-    jurado(2, true, [evaluacion(3, 'CONCEPTO_DOCUMENTO', 1, '2026-01-02')]),
-    jurado(3, false, [evaluacion(4, 'CONCEPTO_DOCUMENTO', 2, '2026-03-02')]),
+    jurado(1, true, [concepto(1, 1, 'DESFAVORABLE'), concepto(2, 2, 'FAVORABLE')]),
+    jurado(2, true, [concepto(3, 1, 'FAVORABLE_CON_OBSERVACIONES')]),
+    jurado(3, false, [concepto(4, 1, 'DESFAVORABLE'), concepto(5, 2, 'DESFAVORABLE')]),
+    jurado(4, true, [concepto(6, 1, 'FAVORABLE')]),
+    jurado(5, true, []),
   ]
+  assert.deepEqual(progresoConceptosDeLaRonda(jurados, 1), { emitidos: 3, total: 4 })
   assert.deepEqual(progresoConceptosDeLaRonda(jurados, 2), { emitidos: 1, total: 2 })
-  assert.deepEqual(progresoConceptosDeLaRonda(jurados, 1), { emitidos: 2, total: 2 })
+  assert.deepEqual(progresoConceptosDeLaRonda(jurados, 3), { emitidos: 0, total: 0 })
 })

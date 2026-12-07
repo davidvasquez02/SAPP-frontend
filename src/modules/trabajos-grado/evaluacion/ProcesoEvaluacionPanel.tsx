@@ -18,6 +18,7 @@ import {
   reemplazarJurado,
   retirarJurado,
 } from './api'
+import DescargarCorreccionesJurado from './DescargarCorreccionesJurado'
 import { downloadBase64File } from '../../../shared/files/base64FileUtils'
 import type {
   BancoJurado,
@@ -118,7 +119,8 @@ const suggestedDeadline = (tipo: string) => {
 
 const getErrorMessage = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback
 
-const EvaluacionDetalle = ({ evaluacion, tipoSolicitudCodigo }: {
+const EvaluacionDetalle = ({ solicitudId, evaluacion, tipoSolicitudCodigo }: {
+  solicitudId: number
   evaluacion: JuradoEvaluador['evaluaciones'][number]
   tipoSolicitudCodigo: string
 }) => {
@@ -169,6 +171,9 @@ const EvaluacionDetalle = ({ evaluacion, tipoSolicitudCodigo }: {
         <span><b>{etiqueta}:</b> {valor}</span>
       )}
       {observaciones && <span><b>Observaciones:</b> {observaciones}</span>}
+      {evaluacion.correccionesDisponible && (
+        <DescargarCorreccionesJurado solicitudId={solicitudId} evaluacionId={evaluacion.id} />
+      )}
       {!evaluacion.rubricaNombreArchivo && <small className="evaluacion-tg__rubrica-empty">Sin rúbrica adjunta</small>}
       {falloRubrica && <small className="evaluacion-tg__rubrica-error" role="alert">No se pudo descargar la rúbrica.</small>}
     </article>
@@ -454,8 +459,10 @@ const ProcesoEvaluacionPanel = ({ solicitudId, documentos, actas, onUpdated, onJ
           <div>
             <strong id="evaluacion-pending-title">Correcciones recibidas</strong>
             <p>
-              Se avisó a los evaluadores. Esperando su nuevo concepto sobre el documento corregido
-              ({progresoNuevosConceptos.emitidos} de {progresoNuevosConceptos.total}). Cuando todos lo emitan, la solicitud vuelve a «Conceptos recibidos».
+              {progresoNuevosConceptos.total > 0 ? (
+                <>Evaluadores que solicitaron correcciones y ya emitieron un nuevo concepto
+                  ({progresoNuevosConceptos.emitidos} de {progresoNuevosConceptos.total}). Cuando todos lo emitan, la solicitud vuelve a «Conceptos recibidos».</>
+              ) : 'No hay evaluadores activos con una revisión de las correcciones asignada.'}
             </p>
           </div>
           <button type="button" onClick={() => setFormulario('sustentacion')} disabled={busy}>Programar sustentación</button>
@@ -553,7 +560,7 @@ const ProcesoEvaluacionPanel = ({ solicitudId, documentos, actas, onUpdated, onJ
                     {item.evaluaciones?.length ? (
                       <div className="evaluacion-tg__evaluations">
                         {evaluacionesOrdenadas(item).map((evaluation) => (
-                          <EvaluacionDetalle key={evaluation.id} evaluacion={evaluation} tipoSolicitudCodigo={proceso.tipoSolicitudCodigo} />
+                          <EvaluacionDetalle key={evaluation.id} solicitudId={solicitudId} evaluacion={evaluation} tipoSolicitudCodigo={proceso.tipoSolicitudCodigo} />
                         ))}
                       </div>
                     ) : 'Pendientes'}

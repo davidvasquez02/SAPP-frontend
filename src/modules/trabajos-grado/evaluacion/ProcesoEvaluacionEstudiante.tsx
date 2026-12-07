@@ -6,9 +6,11 @@ import {
 } from './presentacionEvaluacion'
 import { obtenerDetalleSustentacion, tieneDetalleSustentacion } from './sustentacion'
 import type { ProcesoEvaluacionTg } from './types'
+import DescargarCorreccionesJurado from './DescargarCorreccionesJurado'
 import './ProcesoEvaluacionEstudiante.css'
 
 interface ProcesoEvaluacionEstudianteProps {
+  solicitudId: number
   proceso: ProcesoEvaluacionTg
 }
 
@@ -28,7 +30,7 @@ const formatDate = (value?: string | null, includeTime = false) => {
   }).format(date)
 }
 
-const ProcesoEvaluacionEstudiante = ({ proceso }: ProcesoEvaluacionEstudianteProps) => {
+const ProcesoEvaluacionEstudiante = ({ solicitudId, proceso }: ProcesoEvaluacionEstudianteProps) => {
   const evaluadores = proceso.jurados
     .filter((jurado) => jurado.activo)
     .sort((first, second) => (first.orden ?? 0) - (second.orden ?? 0))
@@ -112,6 +114,9 @@ const ProcesoEvaluacionEstudiante = ({ proceso }: ProcesoEvaluacionEstudiantePro
                             <dd>{observaciones || 'Sin observaciones.'}</dd>
                           </div>
                         </dl>
+                        {evaluacion.correccionesDisponible && (
+                          <DescargarCorreccionesJurado solicitudId={solicitudId} evaluacionId={evaluacion.id} />
+                        )}
                       </section>
                     )
                   })}
