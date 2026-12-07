@@ -83,8 +83,8 @@ export const AyudaPqrs = () => {
       <button
         type="button"
         className="ayuda-pqrs__boton"
-        aria-label="Ayuda y soporte"
-        title="Ayuda y soporte"
+        aria-label="Soporte técnico"
+        title="Soporte técnico"
         aria-expanded={abierto}
         onClick={() => setAbierto((valor) => !valor)}
       >
@@ -101,9 +101,17 @@ export const AyudaPqrs = () => {
         >
           <aside className="ayuda-pqrs__panel" role="dialog" aria-modal="true" aria-labelledby="ayuda-pqrs-titulo">
             <header className="ayuda-pqrs__cabecera">
-              <h2 id="ayuda-pqrs-titulo">Ayuda y soporte</h2>
+              <h2 id="ayuda-pqrs-titulo">Soporte técnico</h2>
               <button type="button" aria-label="Cerrar" onClick={() => setAbierto(false)}>×</button>
             </header>
+
+            <div className="ayuda-pqrs__alcance" role="note">
+              <strong>Solo para errores del sistema</strong>
+              <p>
+                Use este formulario únicamente para reportar fallas de la plataforma. Si tiene dudas o inconvenientes sobre
+                procesos, trámites o reglas académicas, comuníquese directamente con Coordinación.
+              </p>
+            </div>
 
             {radicado ? (
               <div className="ayuda-pqrs__enviada" role="status">

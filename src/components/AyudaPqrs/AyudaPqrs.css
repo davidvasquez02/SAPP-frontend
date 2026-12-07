@@ -75,6 +75,22 @@
   cursor: pointer;
 }
 
+/* el texto va en el tono oscuro del mismo color del fondo */
+.ayuda-pqrs__alcance {
+  border: 1px solid var(--warning);
+  border-left-width: 6px;
+  border-radius: var(--radius-md);
+  padding: 0.8rem 0.9rem;
+  background: color-mix(in srgb, var(--warning), var(--surface) 88%);
+  color: color-mix(in srgb, var(--warning), black 50%);
+  font-size: 0.9rem;
+}
+
+.ayuda-pqrs__alcance p {
+  margin: 0.3rem 0 0;
+  line-height: 1.45;
+}
+
 .ayuda-pqrs__formulario,
 .ayuda-pqrs__enviada {
   display: grid;
