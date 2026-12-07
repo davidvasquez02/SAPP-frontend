@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { TIPO_TEMA_TRABAJO_GRADO_ID } from '../../../trabajos-grado/constants'
 import { DocumentUploadCard } from '../../../../components'
+import { AvisoFirma } from '../AvisoFirma/AvisoFirma'
 import { getDocumentosPorTipoTramite } from '../../../../api/tramiteDocumentService'
 import type { TramiteDocumentoDto } from '../../../../api/tramiteDocumentTypes'
 import type { DocumentUploadItem } from '../../../documentos/types/documentUploadTypes'
@@ -731,6 +732,14 @@ const SolicitudEstudianteForm = ({
           ))}
         </select>
       </div>
+
+      {!selectedTipo ? (
+        <AvisoFirma modo="GENERAL" />
+      ) : isCreditoCondonable && !isEdicionRevistasCientificas ? (
+        <AvisoFirma modo="SISTEMA" />
+      ) : documentosDraft.length > 0 ? (
+        <AvisoFirma modo="ESTUDIANTE" />
+      ) : null}
 
       {requiereTituloTrabajo && (
         <div className="solicitud-estudiante-form__section">

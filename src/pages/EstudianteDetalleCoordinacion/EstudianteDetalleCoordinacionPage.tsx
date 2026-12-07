@@ -370,6 +370,7 @@ const DocumentCard = ({ documento, activeAction, uploadingAction, onView, onDown
               disabled={isUploading}
               onChange={handleFileChange}
             />
+            <small className="estudiante-detalle__upload-limit">máx. 5 MB</small>
           </label>
         ) : !hasFile ? (
           <span className="estudiante-detalle__document-no-actions">No hay trámite disponible para cargar este archivo</span>
@@ -496,6 +497,7 @@ const MultipleDocumentCard = ({ grupo, activeAction, uploadingAction, onView, on
               disabled={isUploading}
               onChange={handleFileChange}
             />
+            <small className="estudiante-detalle__upload-limit">máx. 5 MB</small>
           </label>
         ) : (
           <span className="estudiante-detalle__document-no-actions">No hay trámite disponible para cargar este archivo</span>

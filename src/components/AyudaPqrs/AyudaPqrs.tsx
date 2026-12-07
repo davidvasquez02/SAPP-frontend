@@ -130,6 +130,7 @@ export const AyudaPqrs = () => {
                 <FileSelectButton
                   accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                   multiple
+                  mostrarLimite={false}
                   disabled={enviando}
                   onChange={elegirArchivos}
                 >

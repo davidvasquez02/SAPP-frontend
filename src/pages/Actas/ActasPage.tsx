@@ -5,6 +5,7 @@ import type { ActaDto, CrearActaRequest, DocumentoActaRequest } from "../../modu
 import { downloadBase64File, openBase64InNewTab } from "../../shared/files/base64FileUtils";
 import { canPreviewSolicitudDocument } from "../../modules/solicitudes/utils/solicitudDocumentFile";
 import "./ActasPage.css";
+import { MAXIMO_BYTES_ARCHIVO } from "../../shared/files/limiteArchivos";
 
 const getFileExtension = (mimeType: string): string => {
   const normalized = mimeType.toLowerCase().split(";", 1)[0].trim();
@@ -22,7 +23,7 @@ const getFileTypeLabel = (mimeType: string): string => {
 };
 
 const PAGE_SIZE = 10;
-const MAX_FILE_SIZE = 15 * 1024 * 1024;
+const MAX_FILE_SIZE = MAXIMO_BYTES_ARCHIVO;
 const SUCCESS_MESSAGE_DURATION_MS = 5_000;
 // Las actas se manejan en Word mientras están abiertas (sin firmar) y solo pasan a PDF
 // cuando se cierran (coordinador y director de escuela firman) -- ver sesión de pruebas
@@ -152,7 +153,7 @@ const prepararDocumentoActa = async (file: File): Promise<DocumentoActaRequest> 
 const validarArchivoActa = (file: File | null): string | null => {
   if (!file) return null;
   if (!TIPOS_ARCHIVO_ACTA_PERMITIDOS.includes(file.type)) return "El archivo del acta debe estar en formato PDF o Word.";
-  if (file.size > MAX_FILE_SIZE) return "El archivo no puede superar 15 MB.";
+  if (file.size > MAX_FILE_SIZE) return "El archivo no puede superar 5 MB.";
   return null;
 };
 
@@ -435,8 +436,8 @@ const ActasPage = () => {
             </section>
             <label className="actas-form__wide"><span>Observaciones</span><textarea rows={3} value={observaciones} onChange={(event) => setObservaciones(event.target.value)} placeholder="Información adicional del acta" /></label>
             <div className="actas-form__wide actas-form__file" role="group" aria-labelledby="actas-file-label">
-              <span id="actas-file-label">Archivo del acta (PDF o Word, máximo 15 MB) *</span>
-              <FileSelectButton accept={ARCHIVOS_ACTA_ACCEPT} onChange={handleFile}>
+              <span id="actas-file-label">Archivo del acta (PDF o Word, máximo 5 MB) *</span>
+              <FileSelectButton accept={ARCHIVOS_ACTA_ACCEPT} mostrarLimite={false} onChange={handleFile}>
                 {file ? "Reemplazar archivo" : "Seleccionar archivo"}
               </FileSelectButton>
               <small className={file ? undefined : "actas-form__file-empty"}>
@@ -508,8 +509,8 @@ const ActasPage = () => {
                   <div><dt>Código</dt><dd>{actaToReplace.codigo}</dd></div>
                 </dl>
                 <div className="actas-form__file" role="group" aria-labelledby="actas-replace-file">
-                  <span id="actas-replace-file">Archivo nuevo (PDF o Word, máximo 15 MB)</span>
-                  <FileSelectButton accept={ARCHIVOS_ACTA_ACCEPT} disabled={isReplacing} onChange={(event) => handleFile(event, true)}>
+                  <span id="actas-replace-file">Archivo nuevo (PDF o Word, máximo 5 MB)</span>
+                  <FileSelectButton accept={ARCHIVOS_ACTA_ACCEPT} mostrarLimite={false} disabled={isReplacing} onChange={(event) => handleFile(event, true)}>
                     {replacementFile ? "Cambiar archivo" : "Seleccionar archivo"}
                   </FileSelectButton>
                   {replacementFile ? <small>{replacementFile.name} · {formatSize(replacementFile.size)}</small> : null}

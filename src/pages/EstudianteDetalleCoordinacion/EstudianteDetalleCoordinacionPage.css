@@ -739,3 +739,10 @@
         justify-items: start;
     }
 }
+
+.estudiante-detalle__upload-limit {
+  margin-left: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  opacity: 0.8;
+}

@@ -9,8 +9,9 @@ import {
 import type { RubricaEvaluacionDto } from "../../api/rubricaEvaluacionService";
 import { downloadBase64File, openBase64InNewTab } from "../../shared/files/base64FileUtils";
 import "./RubricaEvaluacionPage.css";
+import { MAXIMO_BYTES_ARCHIVO } from "../../shared/files/limiteArchivos";
 
-const MAX_FILE_SIZE = 15 * 1024 * 1024;
+const MAX_FILE_SIZE = MAXIMO_BYTES_ARCHIVO;
 const SUCCESS_MESSAGE_DURATION_MS = 5_000;
 
 const fileToBase64 = (file: File) =>
@@ -95,7 +96,7 @@ const RubricaCard = ({ codigo, nombre, rubrica, usuarioCargaId, onActualizada, o
       return;
     }
     if (selected.size > MAX_FILE_SIZE) {
-      onError("El archivo no puede superar 15 MB.");
+      onError("El archivo no puede superar 5 MB.");
       return;
     }
     if (usuarioCargaId == null) {
@@ -161,7 +162,7 @@ const RubricaCard = ({ codigo, nombre, rubrica, usuarioCargaId, onActualizada, o
             </button>
           </>
         ) : null}
-        <FileSelectButton accept="application/pdf,.pdf" disabled={isSaving} onChange={(event) => void handleFile(event)}>
+        <FileSelectButton accept="application/pdf,.pdf" mostrarLimite={false} disabled={isSaving} onChange={(event) => void handleFile(event)}>
           {isSaving ? "Subiendo..." : rubrica ? "Reemplazar archivo" : "Subir rúbrica"}
         </FileSelectButton>
       </div>
@@ -235,7 +236,7 @@ const RubricaEvaluacionPage = () => {
             ))}
           </div>
         )}
-        <small className="rubrica-evaluacion__hint">Formato PDF, máximo 15 MB.</small>
+        <small className="rubrica-evaluacion__hint">Formato PDF, máximo 5 MB.</small>
       </section>
     </ModuleLayout>
   );

@@ -42,6 +42,7 @@ import {
 import ProcesoEvaluacionPanel from '../../modules/trabajos-grado/evaluacion/ProcesoEvaluacionPanel'
 import ProcesoEvaluacionEstudiante from '../../modules/trabajos-grado/evaluacion/ProcesoEvaluacionEstudiante'
 import AjustesEstudiantePanel from '../../modules/trabajos-grado/evaluacion/AjustesEstudiantePanel'
+import { AvisoFirma } from '../../modules/solicitudes/components/AvisoFirma/AvisoFirma'
 import { getProcesoEvaluacion } from '../../modules/trabajos-grado/evaluacion/api'
 import type { ProcesoEvaluacionTg } from '../../modules/trabajos-grado/evaluacion/types'
 import './SolicitudDetallePage.css'
@@ -736,6 +737,10 @@ const SolicitudDetallePage = () => {
                 </button>
               </section>
             )}
+
+            {/* los trámites de trabajo de grado no se firman en el sistema */}
+            {(showAjustesEstudiante || (isEstudiante && estudianteId === solicitud.estudianteId && esSolicitudTrabajoGrado
+              && currentEstado === 'EN_VALIDACION_COORDINACION')) && <AvisoFirma modo="ESTUDIANTE" />}
 
             {showAjustesEstudiante && (
               <AjustesEstudiantePanel
