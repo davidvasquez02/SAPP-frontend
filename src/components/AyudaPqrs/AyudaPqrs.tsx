@@ -106,11 +106,14 @@ export const AyudaPqrs = () => {
             </header>
 
             <div className="ayuda-pqrs__alcance" role="note">
-              <strong>Solo para errores del sistema</strong>
-              <p>
-                Use este formulario únicamente para reportar fallas de la plataforma. Si tiene dudas o inconvenientes sobre
-                procesos, trámites o reglas académicas, comuníquese directamente con Coordinación.
-              </p>
+              <span className="ayuda-pqrs__alcance-icono" aria-hidden="true">i</span>
+              <div>
+                <strong>Solo para errores del sistema</strong>
+                <p>
+                  Use este formulario únicamente para reportar fallas de la plataforma. Si tiene dudas o inconvenientes
+                  sobre procesos, trámites o reglas académicas, comuníquese directamente con Coordinación.
+                </p>
+              </div>
             </div>
 
             {radicado ? (
