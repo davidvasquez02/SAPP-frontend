@@ -16,6 +16,7 @@ import { CargarAspirantesExcelModal } from "../../modules/admisiones/components/
 import type { ResultadoCargueAspirantes } from "../../modules/admisiones/components/CargarAspirantesExcelModal/CargarAspirantesExcelModal";
 import { CreateEstudianteModal } from "../../modules/admisiones/components/CreateEstudianteModal/CreateEstudianteModal";
 import { EvaluadoresConvocatoriaDialog } from "../../modules/admisiones/components/EvaluadoresConvocatoriaDialog";
+import { EditConvocatoriaModal } from "../../modules/admisiones/components/EditConvocatoriaModal";
 import StudentCard from "../../modules/admisiones/components/StudentCard/StudentCard";
 import { isConvocatoriaVigente } from "../../modules/admisiones/utils/convocatoriaEstado";
 import { getNombreCompletoAspirante } from "../../modules/admisiones/utils/aspiranteNombre";
@@ -26,6 +27,12 @@ import {
 } from "../../modules/admisiones/utils/aspirantesList";
 import { resolveProgramaIdFromInscripciones } from "../../modules/admisiones/utils/resolveProgramaId";
 import "./ConvocatoriaDetallePage.css";
+
+/** "2026-03-05" -> "05/03/2026"; si no tiene ese formato se deja como llega. */
+const formatFechaCorta = (value: string) => {
+  const [anio, mes, dia] = (value.trim().split(/[ T]/)[0] ?? "").split("-");
+  return anio && mes && dia ? `${dia}/${mes}/${anio}` : value;
+};
 
 const normalizeEstado = (estado?: string | null) =>
   (estado ?? "").trim().toUpperCase().replaceAll(" ", "_");
@@ -61,6 +68,7 @@ const ConvocatoriaDetallePage = () => {
   const [convocatoria, setConvocatoria] =
     useState<ConvocatoriaAdmisionDto | null>(null);
   const [isEvaluadoresOpen, setIsEvaluadoresOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const [evaluadores, setEvaluadores] = useState<EvaluadorConvocatoriaDto[]>([]);
   const [evaluadoresLoading, setEvaluadoresLoading] = useState(false);
   const [evaluadoresError, setEvaluadoresError] = useState<string | null>(null);
@@ -101,6 +109,9 @@ const ConvocatoriaDetallePage = () => {
   const canViewEvaluadores =
     session?.kind === "SAPP" &&
     hasAnyRole(session.user.roles, [ROLES.COORDINACION]);
+  const canEditConvocatoria =
+    session?.kind === "SAPP" &&
+    hasAnyRole(session.user.roles, [ROLES.COORDINACION, ROLES.ADMIN]);
 
   const parsedConvocatoriaId = useMemo(() => {
     if (!convocatoriaId) {
@@ -125,7 +136,8 @@ const ConvocatoriaDetallePage = () => {
   const programaNombrePresentacion =
     etiquetaPrograma({ id: resolvedProgramaId ?? undefined, nombre: programaConvocatoria ?? "" }) || null;
 
-  const cuposConvocatoria = typeof cupos === "number" ? cupos : null;
+  const cuposConvocatoria =
+    convocatoria?.cupos ?? (typeof cupos === "number" ? cupos : null);
   const cuposExcedidos =
     typeof cuposConvocatoria === "number" &&
     inscripciones.length >= cuposConvocatoria;
@@ -385,6 +397,13 @@ const ConvocatoriaDetallePage = () => {
     }
   }, []);
 
+  const handleOpenEditar = useCallback(() => {
+    setIsEditOpen(true);
+    setEvaluadoresActionError(null);
+    void loadEvaluadores();
+    if (evaluadoresEditables) void loadCandidatos();
+  }, [evaluadoresEditables, loadCandidatos, loadEvaluadores]);
+
   const handleOpenEvaluadores = useCallback(() => {
     setIsEvaluadoresOpen(true);
     setEvaluadoresActionError(null);
@@ -448,11 +467,25 @@ const ConvocatoriaDetallePage = () => {
                   <strong>{periodoConvocatoria}</strong>
                 </span>
               ) : null}
+              {convocatoria ? (
+                <>
+                  <span className="convocatoria-detalle__metadata-item">
+                    <span>Inscripciones</span>
+                    <strong>
+                      {formatFechaCorta(convocatoria.fechaInicio)} – {formatFechaCorta(convocatoria.fechaFin)}
+                    </strong>
+                  </span>
+                  <span className="convocatoria-detalle__metadata-item">
+                    <span>Cupos</span>
+                    <strong>{convocatoria.cupos}</strong>
+                  </span>
+                </>
+              ) : null}
             </div>
 
           </div>
 
-          {convocatoriaCerrada || canCreateAspirante || canViewEvaluadores ? (
+          {convocatoriaCerrada || canCreateAspirante || canViewEvaluadores || canEditConvocatoria ? (
             <div className="convocatoria-detalle__actions">
               {convocatoriaCerrada ? (
                 <aside className="convocatoria-detalle__closed-notice">
@@ -520,6 +553,21 @@ const ConvocatoriaDetallePage = () => {
                   }}
                 />
               </> : null}
+              {canEditConvocatoria ? (
+                <button
+                  type="button"
+                  className="convocatoria-detalle__evaluators-button"
+                  onClick={handleOpenEditar}
+                  disabled={!parsedConvocatoriaId || !convocatoria || isLoading || convocatoria.editable === false}
+                  title={
+                    convocatoria?.editable === false
+                      ? "La evaluación ya se inició: la convocatoria ya no se puede editar."
+                      : undefined
+                  }
+                >
+                  Editar convocatoria
+                </button>
+              ) : null}
               {canViewEvaluadores ? (
                 <button
                   type="button"
@@ -807,6 +855,30 @@ const ConvocatoriaDetallePage = () => {
               message: `Estudiante ${estudiante.codigoEstudianteUis} creado correctamente.`,
             });
           }
+        }}
+      />
+      <EditConvocatoriaModal
+        open={isEditOpen}
+        convocatoria={convocatoria}
+        evaluadores={evaluadores}
+        evaluadoresLoading={evaluadoresLoading}
+        evaluadoresError={evaluadoresError}
+        onRetryEvaluadores={() => void loadEvaluadores()}
+        management={{
+          editable: evaluadoresEditables,
+          candidatos,
+          candidatosLoading,
+          candidatosError,
+          busy: evaluadoresBusy,
+          actionError: evaluadoresActionError,
+          onAdd: handleAddEvaluador,
+          onRemove: handleRemoveEvaluador,
+        }}
+        onClose={() => setIsEditOpen(false)}
+        onSaved={(message) => {
+          setIsEditOpen(false);
+          setToast({ tone: "success", message });
+          void loadInscripciones();
         }}
       />
       <EvaluadoresConvocatoriaDialog

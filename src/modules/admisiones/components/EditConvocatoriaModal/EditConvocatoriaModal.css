@@ -1,0 +1,93 @@
+.edit-convocatoria-modal__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--text-primary) 42%, transparent);
+}
+
+.edit-convocatoria-modal {
+  width: min(100%, 620px);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  border: 1px solid color-mix(in srgb, var(--outline), transparent 20%);
+  border-radius: 24px;
+  padding: 1.5rem;
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: 0 20px 55px color-mix(in srgb, var(--text-primary) 20%, transparent);
+}
+
+.edit-convocatoria-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.edit-convocatoria-modal__header h2,
+.edit-convocatoria-modal__header p {
+  margin: 0;
+}
+
+.edit-convocatoria-modal__header p {
+  margin-top: 0.35rem;
+  color: var(--text-secondary);
+}
+
+.edit-convocatoria-modal__header button {
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 1.7rem;
+  cursor: pointer;
+}
+
+.edit-convocatoria-modal__tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 1.1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--outline), transparent 30%);
+}
+
+.edit-convocatoria-modal__tabs button {
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 0.55rem 0.95rem;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.edit-convocatoria-modal__tabs button[aria-selected='true'] {
+  border-bottom-color: var(--primary);
+  color: var(--primary);
+}
+
+.edit-convocatoria-modal__tabs button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary), transparent 58%);
+  outline-offset: 2px;
+}
+
+.edit-convocatoria-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+
+.edit-convocatoria-modal__footer button {
+  min-height: 2.7rem;
+  padding: 0.65rem 1.15rem;
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}

@@ -1,0 +1,1 @@
+export { EditConvocatoriaModal } from './EditConvocatoriaModal'
