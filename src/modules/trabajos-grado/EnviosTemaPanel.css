@@ -1,0 +1,65 @@
+.envios-tema {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 1rem;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-md);
+  background: var(--surface-container-low);
+}
+
+.envios-tema header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.envios-tema h3,
+.envios-tema p {
+  margin: 0;
+}
+
+.envios-tema__numero {
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  background: color-mix(in srgb, var(--primary), transparent 85%);
+  color: color-mix(in srgb, var(--primary), black 30%);
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.envios-tema__motivo p {
+  margin-top: 0.25rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.envios-tema ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.envios-tema li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--outline), transparent 25%);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.envios-tema li > div {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.envios-tema small {
+  display: block;
+  color: var(--text-secondary);
+}
