@@ -55,6 +55,17 @@ test('convocatorias React: fechas, duplicados, periodo y asignación de evaluado
     ui.fireEvent.change(picker, { target: { value: 'uuid-prof' } })
   }
 
+  await t.test('el aviso de fechas y cupos compartidos solo aparece al elegir ambos programas', async s => {
+    const view = mount(s)
+    await ready(view)
+    const aviso = /Ambas convocatorias usarán las mismas fechas, cupos y docentes adicionales/
+    assert.equal(view.queryByText(aviso), null)
+    set(view, /^Programa/, 'ambos')
+    assert.ok(view.getByText(aviso))
+    set(view, /^Programa/, '2')
+    assert.equal(view.queryByText(aviso), null)
+  })
+
   await t.test('año inválido y cupos no positivos no crean periodo ni convocatoria', async s => {
     const view = mount(s)
     await ready(view)

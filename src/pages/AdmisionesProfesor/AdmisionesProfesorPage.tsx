@@ -10,6 +10,7 @@ import type { ConvocatoriaAdmisionDto } from '../../modules/admisiones/api/convo
 import { getInscripcionesByConvocatoria } from '../../modules/admisiones/api/inscripcionAdmisionService'
 import type { InscripcionAdmisionDto } from '../../modules/admisiones/api/types'
 import { getAspiranteFotoSrc } from '../../modules/admisiones/utils/aspiranteFoto'
+import { getEstadoInscripcionLabel } from '../../modules/admisiones/utils/estadoInscripcionLabel'
 import { getProgramaNombreLargo } from '../../modules/admisiones/utils/programNames'
 import './AdmisionesProfesorPage.css'
 import { getEntrevistasPorEvaluador } from '../../modules/admisiones/api/evaluacionAdmisionService'
@@ -309,7 +310,7 @@ const AdmisionesProfesorPage = () => {
                     <h3 className="admisiones-profesor__card-name">{inscripcion.nombreAspirante}</h3>
 
                     <span className="admisiones-profesor__card-pill">
-                      {inscripcion.estado?.replaceAll('_', ' ') || 'Sin estado'}
+                      {getEstadoInscripcionLabel(inscripcion.estado) || 'Sin estado'}
                     </span>
 
                     <dl

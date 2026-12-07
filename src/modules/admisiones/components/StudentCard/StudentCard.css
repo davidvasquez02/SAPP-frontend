@@ -10,7 +10,7 @@
 .applicant-card__badges { display: flex; flex-wrap: wrap; gap: .4rem; }
 .applicant-card__badge { display: inline-flex; max-width: 100%; padding: .28rem .65rem; border-radius: 999px; background: color-mix(in srgb, var(--outline), var(--surface) 88%); color: var(--text-primary); font-size: .72rem; font-weight: 800; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
 .applicant-card__badge--state { color: var(--primary); background: color-mix(in srgb, var(--primary), var(--surface) 87%); }
-.applicant-card__badge--state-EN-CONSTRUCCION, .applicant-card__badge--state-POR-VALIDAR-DOCUMENTOS { color: #b45309; background: color-mix(in srgb, #f59e0b, var(--surface) 88%); }
+.applicant-card__badge--state-POR-CARGAR-DOCUMENTOS, .applicant-card__badge--state-POR-VALIDAR-DOCUMENTOS { color: #b45309; background: color-mix(in srgb, #f59e0b, var(--surface) 88%); }
 .applicant-card__badge--state-EN-VALIDACION-DOCUMENTOS, .applicant-card__badge--state-EN-EVALUACION, .applicant-card__badge--state-EN-REVISION, .applicant-card__badge--state-EN-REVISIÓN { color: #2563c7; background: color-mix(in srgb, #3b82f6, var(--surface) 88%); }
 .applicant-card__badge--state-ADMITIDO { color: #16804b; background: color-mix(in srgb, #16a34a, var(--surface) 88%); }
 .applicant-card__badge--state-RECHAZADO, .applicant-card__badge--state-NO-ADMITIDO { color: #b43333; background: color-mix(in srgb, #dc2626, var(--surface) 90%); }

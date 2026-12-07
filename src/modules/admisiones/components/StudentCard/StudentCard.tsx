@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { InscripcionAdmisionDto } from "../../api/types";
+import { getEstadoInscripcionLabel } from "../../utils/estadoInscripcionLabel";
 import "./StudentCard.css";
 
 const formatDateOnly = (value?: string | null) => {
@@ -38,9 +39,8 @@ const StudentCard = ({ inscripcion, photoUrl, onClick }: StudentCardProps) => {
   const cedula = inscripcion.cedula ?? inscripcion.numeroDocumento ?? "—";
   const correo = inscripcion.correo ?? inscripcion.emailPersonal ?? "—";
   const telefono = inscripcion.telefono ?? "—";
-  const estadoNormalizado = (inscripcion.estado || "—").replaceAll("_", " ");
-  const estadoClass = `applicant-card__badge--state-${(inscripcion.estado ?? "")
-    .trim()
+  const estadoLabel = getEstadoInscripcionLabel(inscripcion.estado);
+  const estadoClass = `applicant-card__badge--state-${estadoLabel
     .toUpperCase()
     .replace(/\s+/g, "-")}`;
 
@@ -89,7 +89,7 @@ const StudentCard = ({ inscripcion, photoUrl, onClick }: StudentCardProps) => {
           <span
             className={`applicant-card__badge applicant-card__badge--state ${estadoClass}`}
           >
-            {estadoNormalizado}
+            {estadoLabel || "—"}
           </span>
           <span className="applicant-card__badge">
             {inscripcion.programaAcademico}

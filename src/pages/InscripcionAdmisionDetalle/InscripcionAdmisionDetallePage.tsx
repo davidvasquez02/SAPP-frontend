@@ -19,6 +19,7 @@ import { iniciarEvaluacion } from '../../modules/admisiones/api/iniciarEvaluacio
 import {
   prefetchEvaluacionEtapa,
 } from '../../modules/admisiones/pages/EvaluacionEtapaPage/evaluacionPrefetchCache'
+import { getEstadoInscripcionLabel } from '../../modules/admisiones/utils/estadoInscripcionLabel'
 import { validateEvaluacionCompleta } from '../../modules/admisiones/utils/validateEvaluacionCompleta'
 import { invalidateInscripcionDocumentosCache, prefetchInscripcionDocumentos } from '../InscripcionDocumentos/documentosPrefetchCache'
 import { hasEvaluationDrafts } from '../../modules/admisiones/utils/evaluacionDraftStore'
@@ -176,6 +177,7 @@ const InscripcionAdmisionDetallePage = () => {
   const roles = useMemo(() => (session?.kind === 'SAPP' ? session.user.roles : []), [session])
   const isEvaluadorOnly = isEvaluadorAdmision(roles) && !canManagePosgrados(roles)
   const canFinalizeInscripcion = canManagePosgrados(roles)
+  const estadoLabel = getEstadoInscripcionLabel(inscripcionEstado)
   const estadoNormalizado = normalizeEstado(inscripcionEstado)
   const isEstadoFinal = estadoNormalizado === 'ADMITIDO' || estadoNormalizado === 'RECHAZADO'
   const canShowFinalizeSection = canFinalizeInscripcion && !isEstadoFinal
@@ -254,7 +256,6 @@ const InscripcionAdmisionDetallePage = () => {
       const estado = await getEvaluacionEstado(parsedInscripcionId)
       if (estado.status === 'NOT_STARTED') {
         setEvaluacionStatus('NOT_STARTED')
-        setEvaluacionMsg(estado.message)
         return
       }
 
@@ -629,8 +630,8 @@ const InscripcionAdmisionDetallePage = () => {
             <div className="inscripcion-detalle__profile-heading">
               <h2>{nombreAspirante}</h2>
               {inscripcionEstado ? (
-                <span className={`inscripcion-detalle__state inscripcion-detalle__state--${estadoNormalizado.replace(/_/g, '-')}`}>
-                  {inscripcionEstado.replaceAll('_', ' ')}
+                <span className={`inscripcion-detalle__state inscripcion-detalle__state--${normalizeEstado(estadoLabel).replace(/_/g, '-')}`}>
+                  {estadoLabel}
                 </span>
               ) : null}
             </div>
@@ -683,21 +684,21 @@ const InscripcionAdmisionDetallePage = () => {
             <span className="inscripcion-detalle__summary-icon" aria-hidden="true">✓</span>
             <div>
               <span>Estado de inscripción</span>
-              <strong>{inscripcionEstado ? inscripcionEstado.replaceAll('_', ' ') : '—'}</strong>
+              <strong>{estadoLabel || '—'}</strong>
             </div>
           </div>
         </section>
 
         {evaluacionStatus === 'ERROR' && evaluacionMsg ? (
-          <p className="inscripcion-detalle__alert inscripcion-detalle__alert--error">
+          <p className="inscripcion-detalle__alert inscripcion-detalle__alert--error" role="alert">
             <span aria-hidden="true">⚠️</span>
             {evaluacionMsg}
           </p>
         ) : null}
-        {evaluacionStatus === 'NOT_STARTED' && evaluacionMsg ? (
-          <p className="inscripcion-detalle__alert inscripcion-detalle__alert--warning">
+        {evaluacionStatus === 'NOT_STARTED' ? (
+          <p className="inscripcion-detalle__alert" role="status">
             <span aria-hidden="true">ⓘ</span>
-            {evaluacionMsg}
+            La evaluación de esta inscripción aún está pendiente de iniciar.
           </p>
         ) : null}
 

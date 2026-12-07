@@ -31,7 +31,9 @@ test('detalle de inscripción: perfiles, navegación y finalización', async t =
       if (path.endsWith('/evaluacionAdmision/info')) {
         const etapa = u.searchParams.get('etapa')
         if (etapa && failure === etapa) return Response.json({ ok: false, message: 'Etapa no disponible' })
-        return Response.json({ ok: etapa ? true : enabled, data: etapa ? stageItems : null, message: 'Evaluación pendiente' })
+        if (!etapa && failure === 'servidor') return Response.json({ message: 'Error consultando las evaluaciones' }, { status: 500 })
+        if (!etapa && !enabled) return Response.json({ message: 'No se ha iniciado proceso de evaluacion para esta inscripcion' }, { status: 404 })
+        return Response.json({ ok: true, data: etapa ? stageItems : null })
       }
       throw new Error(`Petición inesperada: ${url}`)
     })
@@ -51,6 +53,16 @@ test('detalle de inscripción: perfiles, navegación y finalización', async t =
   const click = (v, name) => ui.fireEvent.click(v.getByRole('button', { name }))
   const confirm = v => { click(v, 'Finalizar inscripción'); click(v, 'Calcular y finalizar') }
 
+  await t.test('el detalle muestra POR CARGAR DOCUMENTOS con la etiqueta antigua y la nueva', async s => {
+    for (const estado of ['EN_CONSTRUCCION', 'Por cargar documentos', 'POR CARGAR DOCUMENTOS']) {
+      detail.estado = estado
+      const view = mount(s)
+      const labels = await view.findAllByText('POR CARGAR DOCUMENTOS')
+      assert.equal(labels.length, 2)
+      assert.ok(labels.some(label => label.classList.contains('inscripcion-detalle__state--POR-CARGAR-DOCUMENTOS')))
+      await ui.cleanup()
+    }
+  })
   await t.test('muestra identidad, fotografía y metadatos ampliables', async s => {
     const v = mount(s); await ready(v)
     assert.ok(v.getByText('Persona sintética')); assert.ok(v.getByText('prueba@example.test'))
@@ -78,9 +90,18 @@ test('detalle de inscripción: perfiles, navegación y finalización', async t =
     enabled = false; const v = mount(s, { section: 'documentos' }); await ready(v)
     assert.equal(v.getByRole('button', { name: /^Hoja de vida/ }).disabled, true)
     assert.equal(v.getByRole('button', { name: 'Finalizar inscripción' }).disabled, true)
+    const notice = await v.findByText('La evaluación de esta inscripción aún está pendiente de iniciar.')
+    assert.equal(notice.getAttribute('role'), 'status')
     click(v, 'Iniciar proceso de evaluación')
     await ui.waitFor(() => assert.equal(v.getByRole('button', { name: 'Finalizar inscripción' }).disabled, false))
     assert.equal(mutations.filter(x => x.includes('iniciarEvaluacion')).length, 1)
+  })
+  await t.test('un fallo HTTP 500 se muestra como error de consulta', async s => {
+    failure = 'servidor'
+    const v = mount(s)
+    const error = await v.findByText('Error consultando las evaluaciones')
+    assert.equal(error.getAttribute('role'), 'alert')
+    assert.equal(v.queryByText(/está pendiente de iniciar/), null)
   })
   await t.test('fallo al iniciar se informa y no habilita finalización', async s => {
     enabled = false; failure = 'iniciarEvaluacion'; const v = mount(s, { section: 'documentos' }); await ready(v)

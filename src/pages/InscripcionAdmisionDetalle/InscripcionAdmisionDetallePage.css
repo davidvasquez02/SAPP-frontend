@@ -35,7 +35,7 @@
     font-weight: 600;
 }
 
-.inscripcion-detalle__state--EN-CONSTRUCCION,
+.inscripcion-detalle__state--POR-CARGAR-DOCUMENTOS,
 .inscripcion-detalle__state--POR-VALIDAR-DOCUMENTOS {
     background: #fff7ed;
     color: #9a3412;
@@ -412,13 +412,6 @@
     border-radius: 14px;
     border: 1px solid color-mix(in srgb, var(--outline), transparent 35%);
     background: var(--surface-container-low);
-}
-
-.inscripcion-detalle__alert--warning {
-    border-color: color-mix(in srgb, #dc2626, transparent 72%);
-    background: color-mix(in srgb, #dc2626, transparent 92%);
-    color: #991b1b;
-    font-weight: 600;
 }
 
 .inscripcion-detalle__alert--error {

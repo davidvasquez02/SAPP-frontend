@@ -501,10 +501,12 @@ export const CreateConvocatoriaModal = ({
             ) : null}
           </label>
           {formState.programaId === OPCION_AMBOS_PROGRAMAS && (
-            <p>Ambas convocatorias usarán las mismas fechas, cupos y docentes adicionales.</p>
+            <p className="create-convocatoria-modal__program-notice">
+              Ambas convocatorias usarán las mismas fechas, cupos y docentes adicionales.
+            </p>
           )}
 
-          <label className="create-convocatoria-modal__field">
+          <label className="create-convocatoria-modal__field create-convocatoria-modal__year">
             Año
             <input
               type="number"

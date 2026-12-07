@@ -57,8 +57,10 @@ test('admisiones: inicio, convocatoria y entrevistas del profesor', async t => {
     ui.fireEvent.click(v.getByRole('button', { name: 'Reintentar' })); await v.findByText('No hay convocatorias disponibles.')
   })
   await t.test('detalle busca aspirante y enlaza inscripción correcta', async s => {
+    rows[12].estado = 'EN_CONSTRUCCION'
     const v = mount(s, Detail, { state: { programaId: 1, cupos: 30 } }); await v.findByPlaceholderText('Buscar por nombre o código de inscripción')
     ui.fireEvent.change(v.getByPlaceholderText('Buscar por nombre o código de inscripción'), { target: { value: 'INS-13' } }); await v.findByText('Aspirante prueba 13')
+    assert.ok(v.getByText('POR CARGAR DOCUMENTOS').classList.contains('applicant-card__badge--state-POR-CARGAR-DOCUMENTOS'))
     ui.fireEvent.click(v.getByText('Aspirante prueba 13')); await v.findByText('Destino /admisiones/convocatoria/107/inscripcion/172')
   })
   await t.test('cupo lleno y convocatoria cerrada bloquean crear aspirantes', async s => {
@@ -76,6 +78,7 @@ test('admisiones: inicio, convocatoria y entrevistas del profesor', async t => {
     ui.fireEvent.click(v.getByRole('button', { name: 'Cancelar' })); assert.equal(v.queryAllByRole('dialog').length, 0)
   })
   await t.test('docente consulta solo convocatorias activas y un resumen de entrevistas', async s => {
+    rows[2].estado = 'EN CONSTRUCCION'
     const v = mount(s, Professor, { roles: ['DOCENTE_POSGRADOS'] }); await v.findByText('Calificado'); await v.findByText('Pendiente de calificación')
     const pending = v.getByRole('heading', { name: 'Aspirantes pendientes por calificar' }).closest('section')
     const other = v.getByRole('heading', { name: 'Demás aspirantes' }).closest('section')
@@ -84,6 +87,7 @@ test('admisiones: inicio, convocatoria y entrevistas del profesor', async t => {
     assert.equal(ui.within(pending).queryByText('Aspirante prueba 1'), null)
     assert.ok(ui.within(other).getByText('Aspirante prueba 1'))
     assert.ok(ui.within(other).getByText('Aspirante prueba 3'))
+    assert.ok(ui.within(other).getByText('POR CARGAR DOCUMENTOS'))
     assert.equal(reads.filter(u => u.pathname.includes('entrevistasPorEvaluador')).length, 1)
     assert.equal(reads.filter(u => u.pathname.endsWith('/convocatoria/108')).length, 0)
     const card = v.getByText('Aspirante prueba 1').closest('article'); ui.fireEvent.keyDown(card, { key: 'Enter' }); await v.findByText('Destino /admisiones/convocatoria/107/inscripcion/160/entrevistas')

@@ -1,3 +1,23 @@
+## Estado inicial de admisión
+
+- El frontend privado unifica el nombre **POR CARGAR DOCUMENTOS** al recibir la etiqueta nueva, la anterior o la sigla interna ENCONST. La prueba de detalle cubre ambas etiquetas y las pruebas de admisiones verifican tarjetas de convocatoria y vista docente.
+- La migración del backend privado actualiza el nombre del estado ENCONST en estados_inscripcion sin cambiar sus referencias. Aplicar migration_estado_admision_por_cargar_documentos.sql en la base que usan los backends de admisión para que la API devuelva el nombre actualizado.
+- Los backends siguen creando o consultando la inscripción por sigla y pasan a PVALDOCS al completar el flujo existente. El frontend público dispara la transición al completar el checklist, con independencia del nombre de la etapa inicial.
+- Pasaron 45 pruebas focalizadas de frontend, 30 de backend, la compilación y el recorrido en Edge. Se probó la migración dos veces sobre un catálogo local en H2 con una inscripción existente. Ambas suites generales del frontend dieron 678 de 713 aprobadas con los mismos 35 fallos previos. Cobertura de líneas 85,81 % sobre todo src. Los logs locales empiezan por .estado-por-cargar-.
+- El ajuste a mayúsculas pasó las 29 pruebas focalizadas y la compilación. npm test registró 678 de 713 aprobadas, con los mismos 35 fallos previos. La cobertura de líneas se mantuvo en 85,81 %. La ejecución instrumentada registró también un fallo intermitente de PDF de crédito condonable y su suite padre. La repetición aislada aprobó 10 de 10. Logs locales con prefijo .estado-mayusculas-.
+
+## Aviso de evaluación pendiente
+
+- El GET de estado puede devolver un 404 cuando aún no existe la evaluación. El frontend reconoce ese mensaje y presenta un aviso informativo. Los demás fallos HTTP conservan el tratamiento de error.
+- Las pruebas de detalle reproducen el 404 de evaluación pendiente y un 500 de consulta.
+- Pasaron 49 pruebas focalizadas, la compilación y el recorrido en Edge. La ejecución con cobertura aprobó 677 de 712 con los 35 fallos previos y 85,80 % de líneas en todo src. El detalle llegó a 87,03 % de líneas y el servicio de estado, a 90 %. La suite sin cobertura aprobó 675 de 712 y registró además un fallo intermitente de PDF de crédito condonable cuya suite pasó 10 de 10 al repetirla de forma aislada. Logs locales con prefijo .aviso-evaluacion-.
+
+## Distribución de Nueva convocatoria
+
+- El formulario fija Año al inicio de su fila para que la presencia del aviso junto a Programa no cambie la distribución. El aviso aparece solo en la opción conjunta.
+- Pasaron las 14 pruebas de `tests/convocatoriaFormBehavior.test.mjs` y la compilación. Edge comprobó que los campos mantienen sus coordenadas al cambiar de opción en escritorio y se apilan en una columna en móvil.
+- npm test y npm run test:coverage registraron 676 de 711 aprobadas con los mismos 35 fallos de la validación anterior. La cobertura de líneas se mantuvo en 85,77 % y el verificador incluyó todo src. Los logs locales empiezan por .convocatoria-distribucion-.
+
 ## Consolidado de la reunión del 26 de noviembre de 2026
 
 Estado de trabajo al 6 de diciembre de 2026. Las bases de revisión fueron frontend privado `b2c7a02`, backend privado `fdf0d3f`, frontend público `7392dc5` con cambios locales preexistentes del usuario y backend público `e7c536c` consultado para identificar contratos. Las modificaciones están en las copias de trabajo privadas. El frontend y el backend públicos conservan sus copias de trabajo.

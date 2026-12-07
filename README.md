@@ -1,5 +1,17 @@
 # SAPP Frontend — sistema de apoyo a posgrados EISI–UIS
 
+## Estado inicial de admisión
+
+El detalle de inscripción, las tarjetas de convocatoria y la vista docente muestran **POR CARGAR DOCUMENTOS**. Cuando el aspirante completa la carga de los documentos obligatorios, la inscripción pasa a **Por validar documentos**.
+
+## Aviso de evaluación pendiente
+
+El detalle de admisión muestra un aviso informativo mientras la evaluación está pendiente de iniciar. Los fallos de consulta conservan su estilo de error.
+
+## Distribución de Nueva convocatoria
+
+En escritorio, Nueva convocatoria mantiene las mismas filas al elegir un programa o ambos. Año va junto a Semestre, Período junto a Cupos y las dos fechas van en la misma fila. El aviso de datos compartidos aparece junto a Programa al elegir ambos. En móvil los campos se apilan.
+
 ## Ajustes de la validación del 26 de noviembre de 2026
 
 En admisiones, el formulario permite crear MISI y DCC en una operación conjunta con el mismo periodo, fechas, cupos y docentes adicionales. La revisión documental actualiza la inscripción aunque se abra el enlace directo. Las notas aceptan cero como calificación registrada y hasta dos decimales. Gestión puede excluir a un evaluador con calificación pendiente si queda otro evaluador en la entrevista. El listado docente muestra primero sus aspirantes pendientes y reúne al resto en una segunda sección.
