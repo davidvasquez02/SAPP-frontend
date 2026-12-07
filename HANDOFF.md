@@ -1,3 +1,11 @@
+## Documento principal de evaluación
+
+- En `src/modules/trabajos-grado/evaluacion/ProcesoEvaluacionPanel.tsx`, el formulario lee `codigoDocumentoPrincipal` del proceso. Con ese campo presente, envía la designación sin `documentoEvaluarId`. Cuando el campo se omite, conserva la selección manual para clientes conectados a un backend anterior o para trámites sin tipo principal configurado.
+- El backend privado resuelve el documento por el tipo de trámite, el ID de la solicitud y su código `ANX`. El portal de jurados utiliza la referencia del proceso. Desplegar primero el backend privado. La regla se aplica al designar jurados, sin migración de asociaciones históricas.
+- Las pruebas del formulario cubren la designación de candidatura con `ANX-38` y el comportamiento de compatibilidad. La integración en navegador valida la designación de defensa con `ANX-26` mediante una API simulada.
+
+- Pasaron 35 pruebas focalizadas del frontend, 7 de integración en Edge, `npm run build` y 79 pruebas focalizadas del backend. `npm test` y `npm run test:coverage` registraron 687 de 724 aprobadas y los mismos 37 fallos de la ejecución anterior. Cobertura de líneas de 85,91 % sobre los 369 archivos de `src` y de 89,28 % en `ProcesoEvaluacionPanel.tsx`. `mvn -o test` registró 1652 de 1653 aprobadas. `SappApplicationTests.contextLoads` requiere una URL JDBC válida. Logs del frontend con prefijo `.documento-principal-` y del backend en `%TEMP%` con prefijo `sapp-documento-principal-back-`.
+
 ## Presentación de la exclusión de evaluadores
 
 - EvaluacionEtapaPage separa la acción de excluir de la tabla y presenta el motivo en una tarjeta con botones de confirmación y cancelación. Los estilos usan tokens del tema para claro y oscuro.

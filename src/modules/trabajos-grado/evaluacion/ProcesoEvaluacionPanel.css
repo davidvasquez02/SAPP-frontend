@@ -198,3 +198,10 @@
 
 .evaluacion-tg__carta { display: grid; gap: .2rem; margin-top: .4rem; }
 .evaluacion-tg__carta small { color: var(--error, #b3261e); font-size: var(--font-size-caption); }
+
+.evaluacion-tg__documento-principal {
+  align-self: end;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: .875rem;
+}

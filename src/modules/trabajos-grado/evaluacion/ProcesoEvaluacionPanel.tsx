@@ -358,20 +358,22 @@ const ProcesoEvaluacionPanel = ({ solicitudId, documentos, actas, onUpdated, onJ
       return
     }
     const selectedDocument = Number(documentoId)
-    if (!fechaLimite || !Number.isInteger(selectedDocument) || selectedDocument <= 0) {
-      setError('Selecciona la fecha límite y el documento que será evaluado.')
+    const documentoAutomatico = Boolean(proceso.codigoDocumentoPrincipal)
+    if (!fechaLimite || (!documentoAutomatico && (!Number.isInteger(selectedDocument) || selectedDocument <= 0))) {
+      setError(documentoAutomatico
+        ? 'Selecciona la fecha límite de evaluación.'
+        : 'Selecciona la fecha límite y el documento que será evaluado.')
       return
     }
     void runMutation(
       async () => {
-        // Persist the explicit selection before sending the invitation. The juror
-        // endpoint also receives the id, but defining it first prevents the backend
-        // from falling back to the most recently uploaded document.
-        await definirDocumentoEvaluar(solicitudId, selectedDocument)
+        if (!documentoAutomatico) {
+          await definirDocumentoEvaluar(solicitudId, selectedDocument)
+        }
         await designarJurados(solicitudId, {
           jurados: [datos],
           fechaLimiteEvaluacion: fechaLimite,
-          documentoEvaluarId: selectedDocument,
+          ...(!documentoAutomatico && { documentoEvaluarId: selectedDocument }),
           enviarInvitaciones: true,
         })
       },
@@ -514,7 +516,27 @@ const ProcesoEvaluacionPanel = ({ solicitudId, documentos, actas, onUpdated, onJ
             <label><span>Tratamiento en {jurado.idioma === 'EN' ? 'inglés' : 'español'} (opcional)</span><input value={jurado.tratamiento} onChange={(e) => setJurado((v) => ({ ...v, tratamiento: e.target.value }))} placeholder={tratamientoPredeterminado(jurado.idioma)} /></label>
             <label><span>Correo *</span><input type="email" value={jurado.correo} onChange={(e) => setJurado((v) => ({ ...v, correo: e.target.value }))} /></label>
             <label><span>Institución *</span><input value={jurado.institucion} onChange={(e) => setJurado((v) => ({ ...v, institucion: e.target.value }))} /></label>
-            {!reemplazando && <><label><span>Fecha límite *</span><input type="date" value={fechaLimite} onChange={(e) => setFechaLimite(e.target.value)} /></label><label><span>Documento a evaluar *</span><select value={documentoId} onChange={(e) => setDocumentoId(e.target.value)}><option value="">Selecciona un documento</option>{documentos.map((doc) => <option key={doc.idDocumento} value={doc.idDocumento}>{doc.nombreArchivo}</option>)}</select></label></>}
+            {!reemplazando && (
+              <>
+                <label>
+                  <span>Fecha límite *</span>
+                  <input type="date" value={fechaLimite} onChange={(e) => setFechaLimite(e.target.value)} />
+                </label>
+                {proceso.codigoDocumentoPrincipal ? (
+                  <p className="evaluacion-tg__documento-principal">
+                    Se asociará automáticamente el documento principal ({proceso.codigoDocumentoPrincipal}).
+                  </p>
+                ) : (
+                  <label>
+                    <span>Documento a evaluar *</span>
+                    <select value={documentoId} onChange={(e) => setDocumentoId(e.target.value)}>
+                      <option value="">Selecciona un documento</option>
+                      {documentos.map((doc) => <option key={doc.idDocumento} value={doc.idDocumento}>{doc.nombreArchivo}</option>)}
+                    </select>
+                  </label>
+                )}
+              </>
+            )}
           </div>
           <label className="evaluacion-tg__check"><input type="checkbox" checked={jurado.externo} onChange={(e) => setJurado((v) => ({ ...v, externo: e.target.checked }))} /> Evaluador externo a la UIS</label>
           {reemplazando && <label><span>Motivo del reemplazo (opcional)</span><textarea value={jurado.motivoReemplazo} onChange={(e) => setJurado((v) => ({ ...v, motivoReemplazo: e.target.value }))} placeholder="Por qué se reemplaza a este jurado" /></label>}

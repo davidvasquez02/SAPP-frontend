@@ -81,7 +81,7 @@ test('evaluación React: jurados, estados, directorio y sustentación', async t 
     assert.equal(updated, 0)
   })
 
-  await t.test('sin documento seleccionado no envía invitación', async s => {
+  await t.test('sin configuración del backend sigue siendo obligatorio seleccionar el documento', async s => {
     proceso = { ...proceso, documentoEvaluarId: null }
     const view = mount(s)
     await ready(view)
@@ -90,6 +90,21 @@ test('evaluación React: jurados, estados, directorio y sustentación', async t 
     ui.fireEvent.click(view.getByRole('button', { name: 'Guardar jurado' }))
     assert.ok(view.getByText('Selecciona la fecha límite y el documento que será evaluado.'))
     assert.equal(calls.length, 0)
+  })
+
+  await t.test('candidatura delega la asociación de ANX-38 en el backend', async s => {
+    proceso = { ...proceso, tipoSolicitudCodigo: 'CAND_DOCTORAL', documentoEvaluarId: null, codigoDocumentoPrincipal: 'ANX-38' }
+    const view = mount(s)
+    await ready(view)
+    ui.fireEvent.click(view.getByRole('button', { name: 'Agregar evaluador' }))
+    assert.ok(view.getByText(/Se asociará automáticamente el documento principal.*ANX-38/))
+    assert.equal(view.queryByLabelText(/Documento a evaluar/), null)
+    fill(view)
+    ui.fireEvent.click(view.getByRole('button', { name: 'Guardar jurado' }))
+    await view.findByText('Jurado registrado e invitación enviada.')
+    assert.equal(calls.length, 1)
+    assert.ok(calls[0].path.endsWith('/jurados'))
+    assert.equal('documentoEvaluarId' in calls[0].body, false)
   })
 
   await t.test('directorio completa datos sin enviar mutaciones', async s => {

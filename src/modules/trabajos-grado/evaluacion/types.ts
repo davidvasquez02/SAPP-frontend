@@ -103,6 +103,7 @@ export interface ProcesoEvaluacionTg {
   estadoSolicitud: string
   estadoSolicitudNombre?: string | null
   fechaLimiteEvaluacion?: string | null
+  codigoDocumentoPrincipal?: string | null
   documentoEvaluarId?: number | null
   documentoEvaluarNombre?: string | null
   cartaRespuestasId?: number | null
@@ -152,7 +153,7 @@ export interface JuradoInput {
 export interface DesignarJuradosRequest {
   jurados: JuradoInput[]
   fechaLimiteEvaluacion: string
-  documentoEvaluarId: number
+  documentoEvaluarId?: number
   enviarInvitaciones: boolean
 }
 

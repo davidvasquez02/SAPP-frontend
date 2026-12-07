@@ -1,5 +1,9 @@
 # SAPP Frontend — sistema de apoyo a posgrados EISI–UIS
 
+## Documento principal de evaluación
+
+Al agregar un evaluador, el SAPP asocia automáticamente el archivo principal vigente de la solicitud. Los códigos confirmados son `ANX-29` para la propuesta de maestría, `ANX-31` para su defensa, `ANX-24` para la propuesta de tesis doctoral, `ANX-26` para su defensa y `ANX-38` para candidatura doctoral. Si falta el archivo o hay más de una versión vigente del tipo requerido, el formulario informa el motivo antes de enviar la invitación.
+
 ## Presentación de la exclusión de evaluadores
 
 En la entrevista de admisiones, **Excluir evaluador** abre una tarjeta con el motivo obligatorio y las acciones de cancelar y confirmar. Sus controles usan los estilos del SAPP y se adaptan al ancho de la pantalla.

@@ -25,7 +25,7 @@ test('solo agregar evaluadores reutiliza documentos; las demás acciones conserv
     const state = {
       documentsGets: 0, processGets: 0, historyGets: 0, mutations: 0, failDocuments,
       fileId: 101, fileName: 'tesis-original.pdf', cartaName, uploads: [],
-      proceso: { id: 9, solicitudAcademicaId: 42, tipoSolicitudCodigo: 'DEF_TESIS_DCC', titulo: 'Tesis de prueba', programa: 'Doctorado',
+      proceso: { id: 9, solicitudAcademicaId: 42, tipoSolicitudCodigo: 'DEF_TESIS_DCC', codigoDocumentoPrincipal: 'ANX-26', titulo: 'Tesis de prueba', programa: 'Doctorado',
         estadoSolicitud: validarProyecto ? 'EN_VALIDACION_COORDINACION' : student ? 'EN_AJUSTES' : 'JUR_POR_DESIG', documentoEvaluarId: 101, documentoEvaluarNombre: 'tesis-original.pdf',
         fechaLimiteEvaluacion: '2027-12-01', jurados },
     }
@@ -86,15 +86,16 @@ test('solo agregar evaluadores reutiliza documentos; las demás acciones conserv
       const rubrica = url.pathname.match(/\/evaluaciones\/(\d+)\/rubrica$/)
       if (rubrica) return reply({ nombreArchivo: `rubrica-${rubrica[1]}.pdf`, mimeType: 'application/pdf', contenidoBase64: 'JVBERi0=' })
       if (url.pathname.includes('/procesoEvaluacionTg/solicitud/42/documento-evaluar/')) {
-        state.proceso.documentoEvaluarId = Number(url.pathname.split('/').at(-1))
-        state.proceso.documentoEvaluarNombre = state.fileName
-        return reply(state.proceso)
+        errors.push('La defensa no debe enviar una asignación manual del documento')
+        return reply(null, 400)
       }
       if (url.pathname.endsWith('/procesoEvaluacionTg/solicitud/42/jurados')) {
         const payload = request.postDataJSON()
-        assert.equal(payload.documentoEvaluarId, state.fileId)
+        assert.equal('documentoEvaluarId' in payload, false)
         state.mutations++
         state.proceso.estadoSolicitud = 'JUR_INVITADO'
+        state.proceso.documentoEvaluarId = state.fileId
+        state.proceso.documentoEvaluarNombre = state.fileName
         state.proceso.jurados.push({ ...payload.jurados[0], id: state.mutations, activo: true, estadoInvitacion: 'PENDIENTE', estadoInvitacionCodigo: 'PENDIENTE', evaluaciones: [] })
         return reply(state.proceso)
       }
@@ -192,7 +193,8 @@ test('solo agregar evaluadores reutiliza documentos; las demás acciones conserv
       for (const nombre of ['EvaluadorUno', 'EvaluadorDos']) {
         await page.getByRole('button', { name: 'Agregar evaluador' }).click()
         const form = await completarJurado(page, nombre)
-        await form.getByLabel('Documento a evaluar *').selectOption('101')
+        await form.getByText(/documento principal.*ANX-26/).waitFor()
+        assert.equal(await form.getByLabel('Documento a evaluar *').count(), 0)
         await form.getByRole('button', { name: 'Guardar jurado', exact: true }).click()
         await page.getByRole('status').filter({ hasText: 'Jurado registrado e invitación enviada.' }).waitFor()
         await page.getByRole('row').filter({ hasText: nombre }).waitFor()
