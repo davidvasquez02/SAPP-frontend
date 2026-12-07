@@ -1,4 +1,5 @@
 import type { SolicitudAcademicaDto } from '../../modules/solicitudes/api/types'
+import type { TipoProgramaAcademico } from '../../shared/domain/programaAcademico'
 import { formatFechaSolicitudDocumental } from './solicitudesDocumentales.ts'
 
 /**
@@ -13,6 +14,10 @@ export const TIPOS_SOLICITUD_TRABAJO_INVESTIGACION: readonly string[] = [
   'DEF_TESIS_DCC',
   'CAND_DOCTORAL',
 ]
+
+/** Cómo se llama este trabajo según el programa: en doctorado es la tesis; en maestría, el trabajo de investigación. */
+export const etiquetaTrabajoInvestigacion = (programa: TipoProgramaAcademico | null): string =>
+  programa === 'doctorado' ? 'Tesis Doctoral' : 'Trabajo de Investigación'
 
 export const esSolicitudDeTrabajoInvestigacion = (solicitud: Pick<SolicitudAcademicaDto, 'tipoSolicitudCodigo'>): boolean =>
   TIPOS_SOLICITUD_TRABAJO_INVESTIGACION.includes((solicitud.tipoSolicitudCodigo ?? '').trim().toUpperCase())

@@ -27,7 +27,8 @@ import { formatDocumentoIdentidad } from '../../modules/estudiantes/utils/format
 import './EstudianteDetalleCoordinacionPage.css'
 import { etiquetaPrograma } from '../../shared/domain/programaAcademico'
 import SolicitudesDocumentosEstudiante from './SolicitudesDocumentosEstudiante'
-import { TIPOS_SOLICITUD_TRABAJO_INVESTIGACION } from './trabajoInvestigacion'
+import { etiquetaTrabajoInvestigacion, TIPOS_SOLICITUD_TRABAJO_INVESTIGACION } from './trabajoInvestigacion'
+import { resolveTipoPrograma } from '../../shared/domain/programaAcademico'
 import HistorialAsignaturasEstudiante from '../../modules/matricula/components/HistorialAsignaturasEstudiante/HistorialAsignaturasEstudiante'
 
 const EMPTY_VALUE = '—'
@@ -701,11 +702,13 @@ const StudentAcademicStats = ({ estudiante }: { estudiante: EstudianteCoordinaci
 
 interface StudentDetailTabsProps {
   activeTab: DetalleTab
+  /** Nombre de la pestaña del trabajo de investigación, que cambia según el programa del estudiante. */
+  trabajoInvestigacionLabel: string
   onChange: (tab: DetalleTab) => void
   children: ReactNode
 }
 
-const StudentDetailTabs = ({ activeTab, onChange, children }: StudentDetailTabsProps) => (
+const StudentDetailTabs = ({ activeTab, trabajoInvestigacionLabel, onChange, children }: StudentDetailTabsProps) => (
   <section className="estudiante-detalle__tabs" aria-label="Detalle de trámites del estudiante">
     <div className="estudiante-detalle__tab-list" role="tablist" aria-label="Pestañas de trámites">
       {TAB_OPTIONS.map((tab) => (
@@ -717,7 +720,7 @@ const StudentDetailTabs = ({ activeTab, onChange, children }: StudentDetailTabsP
           aria-selected={activeTab === tab.id}
           onClick={() => onChange(tab.id)}
         >
-          {tab.label}
+          {tab.id === 'TRABAJO_INVESTIGACION' ? trabajoInvestigacionLabel : tab.label}
         </button>
       ))}
     </div>
@@ -1086,6 +1089,11 @@ const EstudianteDetalleCoordinacionPage = () => {
     return null
   }, [activeDocumentAction, admissionDocuments, documentActionError, documentsError, enrollmentGroups, handleDocumentAction, handleDocumentUpload, isLoadingDocuments, tabActiva, uploadingDocumentAction])
 
+  // La pestaña se llama Tesis Doctoral para los estudiantes de doctorado y Trabajo de Investigación para los de maestría.
+  const trabajoLabel = etiquetaTrabajoInvestigacion(
+    estudiante ? resolveTipoPrograma({ id: estudiante.programaId, nombre: estudiante.programaNombre }) : null,
+  )
+
   return (
     <ModuleLayout title="Estudiantes">
       <section className="estudiante-detalle">
@@ -1110,13 +1118,14 @@ const EstudianteDetalleCoordinacionPage = () => {
               onEstadoChange={(estado) => void handleEstadoChange(estado)}
             />
             <StudentAcademicStats estudiante={estudiante} />
-            <StudentDetailTabs activeTab={tabActiva} onChange={setTabActiva}>
+            <StudentDetailTabs activeTab={tabActiva} trabajoInvestigacionLabel={trabajoLabel} onChange={setTabActiva}>
               <div hidden={tabActiva === 'SOLICITUDES' || tabActiva === 'TRABAJO_INVESTIGACION' || tabActiva === 'HISTORIAL_MATERIAS'}>{contenidoTab}</div>
               <div hidden={tabActiva !== 'SOLICITUDES'}>
                 <SolicitudesDocumentosEstudiante
                   key={estudiante.id}
                   estudianteId={estudiante.id}
                   active={tabActiva === 'SOLICITUDES'}
+                  excluirTipos={TIPOS_SOLICITUD_TRABAJO_INVESTIGACION}
                 />
               </div>
               <div hidden={tabActiva !== 'TRABAJO_INVESTIGACION'}>
@@ -1126,7 +1135,7 @@ const EstudianteDetalleCoordinacionPage = () => {
                   active={tabActiva === 'TRABAJO_INVESTIGACION'}
                   tipos={TIPOS_SOLICITUD_TRABAJO_INVESTIGACION}
                   mostrarActa
-                  mensajeSinSolicitudes="Este estudiante todavía no tiene solicitudes de trabajo de investigación."
+                  mensajeSinSolicitudes={`Este estudiante todavía no tiene solicitudes de ${trabajoLabel.toLowerCase()}.`}
                 />
               </div>
               <div hidden={tabActiva !== 'HISTORIAL_MATERIAS'}>

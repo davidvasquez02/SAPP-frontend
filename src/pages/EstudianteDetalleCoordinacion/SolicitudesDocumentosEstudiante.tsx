@@ -11,6 +11,8 @@ interface SolicitudesDocumentosEstudianteProps {
   active: boolean
   /** Si se indica, solo se listan las solicitudes de esos tipos (códigos de tipo de solicitud). */
   tipos?: readonly string[]
+  /** Si se indica, se omiten las solicitudes de esos tipos (por ejemplo, las que tienen su propia pestaña). */
+  excluirTipos?: readonly string[]
   /** Muestra en cada solicitud el acta en la que se aprobó. */
   mostrarActa?: boolean
   mensajeSinSolicitudes?: string
@@ -20,6 +22,7 @@ const SolicitudesDocumentosEstudiante = ({
   estudianteId,
   active,
   tipos,
+  excluirTipos,
   mostrarActa = false,
   mensajeSinSolicitudes = 'No hay solicitudes registradas para este estudiante.',
 }: SolicitudesDocumentosEstudianteProps) => {
@@ -38,8 +41,12 @@ const SolicitudesDocumentosEstudiante = ({
     getSolicitudesAcademicasByEstudiante(estudianteId)
       .then((data) => {
         if (ignore) return
-        setSolicitudes(data.filter((solicitud) => solicitud.estudianteId === estudianteId
-          && (!tipos || tipos.includes((solicitud.tipoSolicitudCodigo ?? '').trim().toUpperCase()))))
+        setSolicitudes(data.filter((solicitud) => {
+          const codigo = (solicitud.tipoSolicitudCodigo ?? '').trim().toUpperCase()
+          return solicitud.estudianteId === estudianteId
+            && (!tipos || tipos.includes(codigo))
+            && !excluirTipos?.includes(codigo)
+        }))
         loadedRef.current = true
       })
       .catch((err: unknown) => {
@@ -51,7 +58,7 @@ const SolicitudesDocumentosEstudiante = ({
         if (!ignore) setIsLoading(false)
       })
     return () => { ignore = true }
-  }, [active, estudianteId, tipos, retry])
+  }, [active, estudianteId, tipos, excluirTipos, retry])
 
   const resultado = useMemo(() => seleccionarSolicitudesDocumentales(solicitudes, {
     busqueda, estado, pagina, pageSize: PAGE_SIZE,

@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   TIPOS_SOLICITUD_TRABAJO_INVESTIGACION,
   describirActaAprobacion,
+  etiquetaTrabajoInvestigacion,
   esSolicitudDeTrabajoInvestigacion,
 } from '../src/pages/EstudianteDetalleCoordinacion/trabajoInvestigacion.ts'
 
@@ -17,6 +18,12 @@ test('las solicitudes de trabajo de investigación son tema, propuestas, defensa
   for (const codigo of ['CRED_COND', 'RENOV_CRED_COND', 'GRADO', '', 'otra']) {
     assert.equal(esSolicitudDeTrabajoInvestigacion({ tipoSolicitudCodigo: codigo }), false)
   }
+})
+
+test('la pestaña se llama Tesis Doctoral en doctorado y Trabajo de Investigación en maestría', () => {
+  assert.equal(etiquetaTrabajoInvestigacion('doctorado'), 'Tesis Doctoral')
+  assert.equal(etiquetaTrabajoInvestigacion('maestria'), 'Trabajo de Investigación')
+  assert.equal(etiquetaTrabajoInvestigacion(null), 'Trabajo de Investigación')
 })
 
 test('el acta de aprobación muestra nombre, tipo de órgano y fecha', () => {
