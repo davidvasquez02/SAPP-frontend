@@ -198,7 +198,7 @@ const SolicitudDocumentosEditor = forwardRef<SolicitudDocumentosEditorHandle, So
                     {editable && !esCartaRespuestasTg(requirement.codigoTipoDocumentoTramite) && (
                       <>
                         <label className="solicitud-documentos-editor__file-input-label" aria-label={`Reemplazar ${requirement.nombreTipoDocumentoTramite}`}>
-                          Reemplazar
+                          Reemplazar (máx. 5 MB)
                           <input
                             type="file"
                             accept={PDF_FILE_ACCEPT}

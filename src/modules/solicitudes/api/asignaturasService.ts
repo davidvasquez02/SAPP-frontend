@@ -34,7 +34,7 @@ export async function getAsignaturasExternasActivas(): Promise<AsignaturaExterna
 }
 
 export async function getAsignaturasCatalogo(programaId = DEFAULT_PROGRAMA_ID): Promise<AsignaturaCatalogoDto[]> {
-  const response = await httpGet<ApiResponse<AsignaturaApiDto[]>>(`/sapp/asignaturas?programaId=${programaId}`)
+  const response = await httpGet<ApiResponse<AsignaturaApiDto[]>>(`/sapp/asignaturas?programaId=${programaId}&homologables=true`)
 
   if (!response.ok) {
     throw new Error(response.message || 'No fue posible cargar asignaturas para homologación.')

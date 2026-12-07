@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { TIPO_TEMA_TRABAJO_GRADO_ID } from '../../../trabajos-grado/constants'
 import { DocumentUploadCard } from '../../../../components'
+import { AvisoFirma } from '../AvisoFirma/AvisoFirma'
 import { getDocumentosPorTipoTramite } from '../../../../api/tramiteDocumentService'
 import type { TramiteDocumentoDto } from '../../../../api/tramiteDocumentTypes'
 import type { DocumentUploadItem } from '../../../documentos/types/documentUploadTypes'
@@ -69,6 +70,8 @@ export interface SolicitudEstudianteInitialValues {
 interface SolicitudEstudianteFormProps {
   tipos: TipoSolicitudDto[]
   estudianteId: number
+  /** Programa del estudiante: define las materias que puede homologar. */
+  programaId?: number
   telefonoEstudiante: string
   correoEstudiante: string
   initialValues?: SolicitudEstudianteInitialValues
@@ -151,6 +154,7 @@ const EDICION_REVISTAS_CIENTIFICAS_MODALIDAD_ID = 2
 const SolicitudEstudianteForm = ({
   tipos,
   estudianteId,
+  programaId,
   telefonoEstudiante,
   correoEstudiante,
   initialValues,
@@ -330,7 +334,7 @@ const SolicitudEstudianteForm = ({
     setLoadingAsignaturas(true)
     setAsignaturasError(null)
 
-    Promise.all([getAsignaturasCatalogo(), getAsignaturasExternasActivas()])
+    Promise.all([getAsignaturasCatalogo(programaId), getAsignaturasExternasActivas()])
       .then(([asignaturas, externas]) => {
         if (mounted) {
           setAsignaturasCatalogo(asignaturas)
@@ -359,7 +363,7 @@ const SolicitudEstudianteForm = ({
     return () => {
       mounted = false
     }
-  }, [isHomologacion])
+  }, [isHomologacion, programaId])
 
   const handleFileChange = (documentoId: number, file: File | null) => {
     const invalidFile = file !== null && !isPdfFile(file)
@@ -731,6 +735,14 @@ const SolicitudEstudianteForm = ({
           ))}
         </select>
       </div>
+
+      {!selectedTipo ? (
+        <AvisoFirma modo="GENERAL" />
+      ) : isCreditoCondonable && !isEdicionRevistasCientificas ? (
+        <AvisoFirma modo="SISTEMA" />
+      ) : documentosDraft.length > 0 ? (
+        <AvisoFirma modo="ESTUDIANTE" />
+      ) : null}
 
       {requiereTituloTrabajo && (
         <div className="solicitud-estudiante-form__section">

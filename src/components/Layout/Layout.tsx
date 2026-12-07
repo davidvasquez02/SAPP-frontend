@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import { Sidebar } from '../Sidebar'
 import { SignatureReminder } from '../SignatureReminder'
+import { AyudaPqrs } from '../AyudaPqrs'
 import './Layout.css'
 
 const Layout = () => {
@@ -11,6 +12,7 @@ const Layout = () => {
         <Outlet />
       </main>
       <SignatureReminder />
+      <AyudaPqrs />
     </div>
   )
 }

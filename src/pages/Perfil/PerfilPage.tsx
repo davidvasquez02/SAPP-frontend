@@ -282,7 +282,7 @@ const PerfilPage = () => {
             </div>
             <div className="profile-page__signature-actions">
               {!hasStudentRole && <label className="profile-page__title-field"><span>Título</span><input type="text" value={signatureTitle} onChange={(event) => { setSignatureTitle(event.target.value); setMessage('') }} placeholder="Ej. PhD." maxLength={100} disabled={isSavingSignature || isLoadingSignature} /></label>}
-              <label className="profile-page__file-button">{isReadingSignature ? 'Leyendo imagen…' : signatureSrc ? 'Reemplazar imagen' : 'Seleccionar imagen'}<input type="file" accept="image/png,image/jpeg" onChange={handleFileChange} disabled={isSavingSignature || isLoadingSignature || isReadingSignature} /></label>
+              <label className="profile-page__file-button">{isReadingSignature ? 'Leyendo imagen…' : signatureSrc ? 'Reemplazar imagen' : 'Seleccionar imagen'}<input type="file" data-max-mb="2" accept="image/png,image/jpeg" onChange={handleFileChange} disabled={isSavingSignature || isLoadingSignature || isReadingSignature} /></label>
               <small>PNG o JPG, máximo 2 MB. Se recomienda fondo blanco.</small>
               <button type="button" onClick={() => { void saveSignature() }} disabled={isSavingSignature || isLoadingSignature || isReadingSignature || !signature}>{isSavingSignature ? 'Guardando firma…' : 'Guardar firma'}</button>
             </div>

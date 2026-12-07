@@ -31,7 +31,7 @@ test('rúbricas e informes: archivos, parámetros y recuperación de errores', a
   await t.test('rúbrica vacía no muestra acciones de descarga', async s => { const v = mount(s); await v.findByText('Aún no se ha cargado ninguna rúbrica de evaluación.'); assert.equal(v.queryAllByRole('button', { name: 'Ver', exact: true }).length, 0) })
   await t.test('rúbrica valida PDF, límite y usuario antes de cargar', async s => {
     const v = mount(s, Rubric, false); await v.findByText('Aún no se ha cargado ninguna rúbrica de evaluación.'); upload(v, 'image/png'); assert.ok(v.getByText('La rúbrica de evaluación debe estar en formato PDF.'))
-    upload(v, 'application/pdf', 16 * 1024 * 1024); assert.ok(v.getByText('El archivo no puede superar 15 MB.')); upload(v); assert.ok(v.getByText(/No fue posible identificar al usuario actual/)); assert.equal(writes.length, 0)
+    upload(v, 'application/pdf', 16 * 1024 * 1024); assert.ok(v.getByText('El archivo no puede superar 5 MB.')); upload(v); assert.ok(v.getByText(/No fue posible identificar al usuario actual/)); assert.equal(writes.length, 0)
   })
   await t.test('cargar PDF envía checksum, contenido y usuario', async s => {
     const v = mount(s); await v.findByText('Aún no se ha cargado ninguna rúbrica de evaluación.'); upload(v); await v.findByText('La rúbrica de evaluación fue actualizada correctamente.')

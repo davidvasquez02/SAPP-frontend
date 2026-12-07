@@ -124,6 +124,7 @@ const DocumentosRequeridosTable = ({
                         onSelectFile?.(doc.id, event.target.files?.[0] ?? null)
                       }}
                     />
+                    <small>Máximo 5 MB.</small>
                     {uploadBlocked && uploadBlockedReason ? (
                       <small className="documentos-requeridos-table__blocked-reason">
                         {uploadBlockedReason}
