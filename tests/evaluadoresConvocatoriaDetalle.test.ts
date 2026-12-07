@@ -10,8 +10,8 @@ const servicePath = new URL(
   '../src/modules/admisiones/api/convocatoriaAdmisionService.ts',
   import.meta.url,
 )
-const dialogPath = new URL(
-  '../src/modules/admisiones/components/EvaluadoresConvocatoriaDialog/EvaluadoresConvocatoriaDialog.tsx',
+const panelPath = new URL(
+  '../src/modules/admisiones/components/EvaluadoresConvocatoriaDialog/EvaluadoresPanel.tsx',
   import.meta.url,
 )
 const stylesPath = new URL(
@@ -26,18 +26,21 @@ test('consulta los evaluadores desde el endpoint de la convocatoria', async () =
   assert.match(service, /return response\.data \?\? \[\]/)
 })
 
-test('ofrece la consulta informativa únicamente a coordinación', async () => {
+test('los evaluadores se gestionan desde un solo botón de edición, solo para coordinación y administración', async () => {
   const page = await readFile(pagePath, 'utf8')
 
-  assert.match(page, /hasAnyRole\(session\.user\.roles, \[ROLES\.COORDINACION\]\)/)
-  assert.match(page, />\s*Ver evaluadores\s*<\/button>/)
+  assert.match(page, /hasAnyRole\(session\.user\.roles, \[ROLES\.COORDINACION, ROLES\.ADMIN\]\)/)
+  assert.match(page, /"Editar convocatoria"/)
+  assert.match(page, /"Ver convocatoria"/)
   assert.match(page, /void loadEvaluadores\(\)/)
-  assert.match(page, /<EvaluadoresConvocatoriaDialog/)
+  assert.match(page, /<EditConvocatoriaModal/)
+  // ya no hay un segundo botón ni un segundo diálogo solo para ver los evaluadores
+  assert.doesNotMatch(page, /Ver evaluadores|<EvaluadoresConvocatoriaDialog/)
 })
 
-test('el diálogo presenta estados de carga, error, vacío y resultados sin exponer identificadores', async () => {
+test('el panel presenta estados de carga, error, vacío y resultados sin exponer identificadores', async () => {
   const [dialog, styles] = await Promise.all([
-    readFile(dialogPath, 'utf8'),
+    readFile(panelPath, 'utf8'),
     readFile(stylesPath, 'utf8'),
   ])
 

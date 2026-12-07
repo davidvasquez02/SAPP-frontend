@@ -15,7 +15,6 @@ import { CreateAspiranteModal } from "../../modules/admisiones/components/Create
 import { CargarAspirantesExcelModal } from "../../modules/admisiones/components/CargarAspirantesExcelModal/CargarAspirantesExcelModal";
 import type { ResultadoCargueAspirantes } from "../../modules/admisiones/components/CargarAspirantesExcelModal/CargarAspirantesExcelModal";
 import { CreateEstudianteModal } from "../../modules/admisiones/components/CreateEstudianteModal/CreateEstudianteModal";
-import { EvaluadoresConvocatoriaDialog } from "../../modules/admisiones/components/EvaluadoresConvocatoriaDialog";
 import { EditConvocatoriaModal } from "../../modules/admisiones/components/EditConvocatoriaModal";
 import StudentCard from "../../modules/admisiones/components/StudentCard/StudentCard";
 import { isConvocatoriaVigente } from "../../modules/admisiones/utils/convocatoriaEstado";
@@ -67,7 +66,6 @@ const ConvocatoriaDetallePage = () => {
   );
   const [convocatoria, setConvocatoria] =
     useState<ConvocatoriaAdmisionDto | null>(null);
-  const [isEvaluadoresOpen, setIsEvaluadoresOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [evaluadores, setEvaluadores] = useState<EvaluadorConvocatoriaDto[]>([]);
   const [evaluadoresLoading, setEvaluadoresLoading] = useState(false);
@@ -106,9 +104,8 @@ const ConvocatoriaDetallePage = () => {
       ROLES.SECRETARIA,
       ROLES.ADMIN,
     ]);
-  const canViewEvaluadores =
-    session?.kind === "SAPP" &&
-    hasAnyRole(session.user.roles, [ROLES.COORDINACION]);
+  // Un solo punto de entrada para la convocatoria y su comité de evaluadores: edita mientras no se haya iniciado la
+  // evaluación y, después, solo la muestra.
   const canEditConvocatoria =
     session?.kind === "SAPP" &&
     hasAnyRole(session.user.roles, [ROLES.COORDINACION, ROLES.ADMIN]);
@@ -404,13 +401,6 @@ const ConvocatoriaDetallePage = () => {
     if (evaluadoresEditables) void loadCandidatos();
   }, [evaluadoresEditables, loadCandidatos, loadEvaluadores]);
 
-  const handleOpenEvaluadores = useCallback(() => {
-    setIsEvaluadoresOpen(true);
-    setEvaluadoresActionError(null);
-    void loadEvaluadores();
-    if (evaluadoresEditables) void loadCandidatos();
-  }, [evaluadoresEditables, loadCandidatos, loadEvaluadores]);
-
   const runEvaluadoresAction = useCallback(
     async (action: () => Promise<void>) => {
       setEvaluadoresBusy(true);
@@ -485,7 +475,7 @@ const ConvocatoriaDetallePage = () => {
 
           </div>
 
-          {convocatoriaCerrada || canCreateAspirante || canViewEvaluadores || canEditConvocatoria ? (
+          {convocatoriaCerrada || canCreateAspirante || canEditConvocatoria ? (
             <div className="convocatoria-detalle__actions">
               {convocatoriaCerrada ? (
                 <aside className="convocatoria-detalle__closed-notice">
@@ -558,24 +548,9 @@ const ConvocatoriaDetallePage = () => {
                   type="button"
                   className="convocatoria-detalle__evaluators-button"
                   onClick={handleOpenEditar}
-                  disabled={!parsedConvocatoriaId || !convocatoria || isLoading || convocatoria.editable === false}
-                  title={
-                    convocatoria?.editable === false
-                      ? "La evaluación ya se inició: la convocatoria ya no se puede editar."
-                      : undefined
-                  }
+                  disabled={!parsedConvocatoriaId || !convocatoria || isLoading}
                 >
-                  Editar convocatoria
-                </button>
-              ) : null}
-              {canViewEvaluadores ? (
-                <button
-                  type="button"
-                  className="convocatoria-detalle__evaluators-button"
-                  onClick={handleOpenEvaluadores}
-                  disabled={!parsedConvocatoriaId || evaluadoresLoading}
-                >
-                  Ver evaluadores
+                  {convocatoria?.editable === false ? "Ver convocatoria" : "Editar convocatoria"}
                 </button>
               ) : null}
               {(!resolvedProgramaId || !parsedConvocatoriaId) &&
@@ -879,24 +854,6 @@ const ConvocatoriaDetallePage = () => {
           setIsEditOpen(false);
           setToast({ tone: "success", message });
           void loadInscripciones();
-        }}
-      />
-      <EvaluadoresConvocatoriaDialog
-        open={isEvaluadoresOpen}
-        evaluadores={evaluadores}
-        loading={evaluadoresLoading}
-        error={evaluadoresError}
-        onClose={() => setIsEvaluadoresOpen(false)}
-        onRetry={() => void loadEvaluadores()}
-        management={{
-          editable: evaluadoresEditables,
-          candidatos,
-          candidatosLoading,
-          candidatosError,
-          busy: evaluadoresBusy,
-          actionError: evaluadoresActionError,
-          onAdd: handleAddEvaluador,
-          onRemove: handleRemoveEvaluador,
         }}
       />
     </ModuleLayout>
