@@ -81,6 +81,12 @@ const iconPaths: Record<string, React.ReactNode> = {
       <path d="M16 3.13a4 4 0 0 1 0 7.75" />
     </>
   ),
+  '/coordinacion/pqrs': (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" />
+    </>
+  ),
   '/coordinacion/roles': (
     <>
       <circle cx="7.5" cy="15.5" r="5.5" />

@@ -6,8 +6,17 @@ export const RUTA_PLANTILLAS = `${RUTA_ADMINISTRACION}/plantillas-correo`
 export const RUTA_RUBRICA = `${RUTA_ADMINISTRACION}/rubrica-evaluacion`
 export const RUTA_BANCO_EVALUADORES = `${RUTA_ADMINISTRACION}/banco-evaluadores`
 export const RUTA_ROLES = `${RUTA_ADMINISTRACION}/roles`
+export const RUTA_PQRS = `${RUTA_ADMINISTRACION}/pqrs`
 
-export const SECCIONES_ADMINISTRACION = [
+interface SeccionAdministracion {
+  to: string
+  label: string
+  icon: string
+  /** Solo la ve el administrador de posgrados. */
+  soloAdmin?: boolean
+}
+
+export const SECCIONES_ADMINISTRACION: readonly SeccionAdministracion[] = [
   { to: RUTA_CALENDARIO, label: 'Calendario académico', icon: '/fechas' },
   { to: RUTA_PROFESORES, label: 'Profesores', icon: '/coordinacion/profesores' },
   { to: RUTA_GRUPOS, label: 'Grupos de investigación', icon: '/coordinacion/grupos-investigacion' },
@@ -15,7 +24,8 @@ export const SECCIONES_ADMINISTRACION = [
   { to: RUTA_RUBRICA, label: 'Rúbricas de evaluación', icon: '/coordinacion/rubrica-evaluacion' },
   { to: RUTA_BANCO_EVALUADORES, label: 'Banco de evaluadores', icon: '/coordinacion/banco-evaluadores' },
   { to: RUTA_ROLES, label: 'Gestión de roles', icon: '/coordinacion/roles' },
-] as const
+  { to: RUTA_PQRS, label: 'Solicitudes de ayuda', icon: '/coordinacion/pqrs', soloAdmin: true },
+]
 
 export const RUTAS_ANTERIORES_ADMINISTRACION = [
   { anterior: '/fechas', actual: RUTA_CALENDARIO },

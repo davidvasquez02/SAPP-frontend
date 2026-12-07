@@ -16,6 +16,7 @@ import PlantillasCorreoPage from '../../pages/PlantillasCorreo/PlantillasCorreoP
 import PlantillaCorreoFormPage from '../../pages/PlantillasCorreo/PlantillaCorreoFormPage'
 import RubricaEvaluacionPage from '../../pages/RubricaEvaluacion/RubricaEvaluacionPage'
 import BancoEvaluadoresPage from '../../pages/BancoEvaluadores/BancoEvaluadoresPage'
+import PqrsPage from '../../pages/Pqrs/PqrsPage'
 import {
   RUTA_ADMINISTRACION,
   RUTAS_ANTERIORES_ADMINISTRACION,
@@ -44,6 +45,11 @@ export const administracionAcademicaRoutes = (
       <Route path="plantillas-correo/:plantillaId/editar" element={<PlantillaCorreoFormPage />} />
       <Route path="rubrica-evaluacion" element={<RubricaEvaluacionPage />} />
       <Route path="banco-evaluadores" element={<BancoEvaluadoresPage />} />
+      <Route path="pqrs" element={
+        <RequireRoles allowedRoles={[ROLES.ADMIN]}>
+          <PqrsPage />
+        </RequireRoles>
+      } />
       <Route path="roles" element={
         <RequireRoles allowedRoles={[ROLES.COORDINACION, ROLES.ADMIN]}>
           <GestionRolesPage />

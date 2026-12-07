@@ -51,7 +51,7 @@
   position: fixed;
   z-index: 60;
   right: 1.25rem;
-  bottom: 1.25rem;
+  bottom: 5.5rem;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
