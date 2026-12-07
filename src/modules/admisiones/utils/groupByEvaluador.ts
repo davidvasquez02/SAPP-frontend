@@ -23,7 +23,7 @@ export const groupByEvaluador = (
   items.forEach((item) => {
     const normalized = normalizeEvaluador(item.evaluador)
     const evaluadorLabel = normalized === '' ? SIN_EVALUADOR_LABEL : normalized
-    const evaluadorKey = normalized === '' ? SIN_EVALUADOR_LABEL : normalized
+    const evaluadorKey = item.evaluadorId == null ? evaluadorLabel : String(item.evaluadorId)
     const existing = groups.get(evaluadorKey)
 
     if (existing) {

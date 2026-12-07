@@ -20,7 +20,7 @@ import {
   prefetchEvaluacionEtapa,
 } from '../../modules/admisiones/pages/EvaluacionEtapaPage/evaluacionPrefetchCache'
 import { validateEvaluacionCompleta } from '../../modules/admisiones/utils/validateEvaluacionCompleta'
-import { prefetchInscripcionDocumentos } from '../InscripcionDocumentos/documentosPrefetchCache'
+import { invalidateInscripcionDocumentosCache, prefetchInscripcionDocumentos } from '../InscripcionDocumentos/documentosPrefetchCache'
 import { hasEvaluationDrafts } from '../../modules/admisiones/utils/evaluacionDraftStore'
 import './InscripcionAdmisionDetallePage.css'
 
@@ -140,7 +140,6 @@ const InscripcionAdmisionDetallePage = () => {
     inscripcionId: number
     promise: Promise<void>
   } | null>(null)
-  const prevActiveRef = useRef<ActiveWindow>(null)
   const finalizeButtonRef = useRef<HTMLButtonElement | null>(null)
 
   const nombreAspirante = inscripcionDetalle?.nombreAspirante ?? routeState?.nombreAspirante ?? 'Aspirante'
@@ -382,13 +381,7 @@ const InscripcionAdmisionDetallePage = () => {
   }, [activeKey, basePath, evaluacionStatus, isEvaluadorOnly, navigate])
 
   useEffect(() => {
-    const previousActiveWindow = prevActiveRef.current
-    prevActiveRef.current = activeWindow
-
-    const isOpeningDocs =
-      activeWindow === 'DOCUMENTOS' && previousActiveWindow !== 'DOCUMENTOS'
-
-    if (!isOpeningDocs) {
+    if (activeWindow !== 'DOCUMENTOS' || !canFinalizeInscripcion) {
       return
     }
 
@@ -431,6 +424,7 @@ const InscripcionAdmisionDetallePage = () => {
       return
     }
 
+    didCambioEstadoValRef.current[parsedInscripcionId] = true
     setInscripcionEstadoWarning(null)
     setIsUpdatingInscripcionEstado(true)
 
@@ -442,7 +436,7 @@ const InscripcionAdmisionDetallePage = () => {
           })
         }
         await cambiarEstadoInscripcionVal(parsedInscripcionId)
-        didCambioEstadoValRef.current[parsedInscripcionId] = true
+        invalidateInscripcionDocumentosCache(parsedInscripcionId)
         if (import.meta.env.DEV) {
           console.debug('[INSCRIPCION_ESTADO] cambioEstadoVal OK', {
             inscripcionId: parsedInscripcionId,
@@ -456,12 +450,13 @@ const InscripcionAdmisionDetallePage = () => {
             error: error instanceof Error ? error.message : String(error),
           })
         }
+        delete didCambioEstadoValRef.current[parsedInscripcionId]
         setInscripcionEstadoWarning('No se pudo actualizar el estado de la inscripción.')
       } finally {
         setIsUpdatingInscripcionEstado(false)
       }
     })()
-  }, [activeWindow, inscripcionEstado, parsedInscripcionId, reloadInscripcionDetalle])
+  }, [activeWindow, canFinalizeInscripcion, inscripcionEstado, parsedInscripcionId, reloadInscripcionDetalle])
 
   const handleIniciarEvaluacion = useCallback(async () => {
     if (!inscripcionId || Number.isNaN(parsedInscripcionId)) {
@@ -474,6 +469,7 @@ const InscripcionAdmisionDetallePage = () => {
     setEvaluacionMsg(null)
     try {
       await iniciarEvaluacion(parsedInscripcionId)
+      invalidateInscripcionDocumentosCache(parsedInscripcionId)
       invalidateEvaluacionAvailabilityCache(parsedInscripcionId)
       const isStarted = await waitForEvaluacionStarted()
       if (isStarted) {

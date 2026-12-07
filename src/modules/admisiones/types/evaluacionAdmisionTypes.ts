@@ -10,6 +10,7 @@ export interface EvaluacionAdmisionItem {
   evaluador: string | null
   evaluadorId: number | null
   fechaRegistro: string | null
+  motivoExclusion?: string | null
   observaciones: string | null
   ponderacionId: number
   puntajeAspirante: number | null

@@ -78,6 +78,53 @@ test('listados de solicitudes: filtros, separación de asignadas y navegación',
     ui.fireEvent.click(v.getByRole('button', { name: 'Agregar solicitud' })); await v.findByRole('button', { name: /Registrar solicitud/ })
     ui.fireEvent.click(v.getByRole('button', { name: /Volver/ })); await v.findByText('Observación 11')
   })
+  await t.test('la carga fallida se recupera sobre la misma radicación y conserva el archivo exitoso', async s => {
+    const cargados = []
+    let solicitudes = 0
+    let fallaSegundo = true
+    ui.response((url, init) => {
+      const path = new URL(url, 'https://test.invalid').pathname
+      if (path.endsWith('/tipoSolicitud')) return Response.json({ ok: true, data: [{ id: 99, nombre: 'General', tipoTramiteId: 100 }] })
+      if (path.endsWith('/estadosSolicitud') || path.endsWith('/estudiante')) return Response.json({ ok: true, data: [] })
+      if (path.endsWith('/solicitudesAcademicas') && init.method === 'POST') {
+        solicitudes++
+        return Response.json({ ok: true, data: { id: 777 } })
+      }
+      if (path.endsWith('/tramite/document')) return Response.json({ ok: true, data: [
+        { id: 37, codigo: 'ANX-26', nombre: 'Tesis', obligatorio: true },
+        { id: 38, codigo: 'ANX-27', nombre: 'Formato', obligatorio: true },
+      ] })
+      if (path.endsWith('/document') && init.method === 'POST') {
+        const { tramiteId, nombreArchivo } = JSON.parse(init.body)
+        cargados.push([tramiteId, nombreArchivo])
+        if (nombreArchivo === 'formato.pdf' && fallaSegundo) return Response.json({}, { status: 413 })
+        return Response.json({ ok: true, data: { id: cargados.length } })
+      }
+      throw new Error(`Petición inesperada: ${url}`)
+    })
+    const v = mount(s, Student)
+    await v.findByText('No hay resultados con los filtros seleccionados.')
+    ui.fireEvent.click(v.getByRole('button', { name: 'Agregar solicitud' }))
+    await v.findByLabelText(/Tipo de trámite/)
+    change(v, /Tipo de trámite/, '99')
+    await v.findByText('Tesis')
+    const inputs = v.getAllByLabelText('Seleccionar archivo')
+    for (const [index, name] of ['tesis.pdf', 'formato.pdf'].entries()) {
+      const bytes = new TextEncoder().encode('%PDF')
+      const file = new ui.dom.window.File([bytes], name, { type: 'application/pdf' })
+      file.arrayBuffer = async () => bytes.buffer
+      ui.fireEvent.change(inputs[index], { target: { files: [file] } })
+    }
+    ui.fireEvent.click(v.getByRole('button', { name: 'Registrar solicitud' }))
+    await v.findByText('El servidor rechazó el archivo por su tamaño.')
+    assert.ok(v.getByText(/La solicitud #777 está radicada/))
+    assert.equal(v.queryByRole('button', { name: 'Registrar solicitud' }), null)
+    fallaSegundo = false
+    ui.fireEvent.click(v.getByRole('button', { name: 'Reintentar carga' }))
+    await v.findByText('Solicitud y documentos registrados correctamente.')
+    assert.equal(solicitudes, 1)
+    assert.deepEqual(cargados, [[777, 'tesis.pdf'], [777, 'formato.pdf'], [777, 'formato.pdf']])
+  })
   await t.test('error de catálogo estudiantil conserva listado visible', async s => {
     fail = 'tipoSolicitud'; const v = mount(s, Student); await ready(v); await v.findByText('Consulta sintética fallida')
     assert.ok(v.container.querySelector('tbody tr'))

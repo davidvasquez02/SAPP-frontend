@@ -5,13 +5,13 @@ import { canManagePosgrados, isEvaluadorAdmision } from '../../../../auth/roleGu
 import { useAuth } from '../../../../context/Auth'
 import { getEstadoEntrevista } from '../../utils/estadoEntrevista'
 import { base64ToBlob, downloadBase64File, openBase64InNewTab } from '../../../../shared/files/base64FileUtils'
-import { updateEvaluacionRegistroPuntaje } from '../../api/evaluacionAdmisionService'
+import { excluirEvaluadorDeEntrevista, updateEvaluacionRegistroPuntaje } from '../../api/evaluacionAdmisionService'
 import EvaluacionEtapaSection, {
   type EvaluacionDraft,
 } from '../../components/EvaluacionEtapaSection/EvaluacionEtapaSection'
 import type { EvaluacionAdmisionItem, EtapaEvaluacion } from '../../types/evaluacionAdmisionTypes'
 import { groupByEvaluador } from '../../utils/groupByEvaluador'
-import { promediarTotales, sumarAspectos } from '../../utils/totalesEvaluacion'
+import { esTotalCalculado, promediarTotales, sumarAspectos } from '../../utils/totalesEvaluacion'
 import './EvaluacionEtapaPage.css'
 import type { InscripcionDetalleOutletContext } from '../../../../pages/InscripcionAdmisionDetalle/InscripcionAdmisionDetallePage'
 import { evaluacionCache, cargarHojaVidaDocumento } from './evaluacionPrefetchCache'
@@ -66,6 +66,10 @@ const buildValidationMessage = (
     return 'El puntaje no puede ser negativo'
   }
 
+  if (Number(puntajeAspirante.toFixed(2)) !== puntajeAspirante) {
+    return 'Ingrese un puntaje con máximo dos decimales'
+  }
+
   if (puntajeAspirante > puntajeMax) {
     return 'No puede superar el puntaje máximo'
   }
@@ -85,6 +89,8 @@ const EvaluacionEtapaPage = ({ title, etapa, embedded = false }: EvaluacionEtapa
   const [errorsByRow, setErrorsByRow] = useState<Record<number, string | null>>({})
   const [savingBulk, setSavingBulk] = useState(false)
   const [saveMessage, setSaveMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+  const [exclusion, setExclusion] = useState<{ evaluadorId: number; motivo: string } | null>(null)
+  const [guardandoExclusion, setGuardandoExclusion] = useState(false)
   const [pdfViewerUrl, setPdfViewerUrl] = useState<string | null>(null)
   const [isPdfPreviewExpanded, setIsPdfPreviewExpanded] = useState(false)
   const [hojaVidaPreviewDoc, setHojaVidaPreviewDoc] = useState<HojaVidaPreviewDocument | null>(null)
@@ -97,7 +103,8 @@ const EvaluacionEtapaPage = ({ title, etapa, embedded = false }: EvaluacionEtapa
     [inscripcionId],
   )
   const roles = useMemo(() => (session?.kind === 'SAPP' ? session.user.roles : []), [session])
-  const isEvaluadorOnly = isEvaluadorAdmision(roles) && !canManagePosgrados(roles)
+  const puedeGestionarEvaluadores = canManagePosgrados(roles)
+  const isEvaluadorOnly = isEvaluadorAdmision(roles) && !puedeGestionarEvaluadores
 
   const usuarioId = session?.user.id
 
@@ -124,7 +131,14 @@ const EvaluacionEtapaPage = ({ title, etapa, embedded = false }: EvaluacionEtapa
 
     const cacheKey = `${inscripcionIdNumber}-${etapa}`
     const restoreDrafts = (loadedItems: EvaluacionAdmisionItem[]) => {
-      const savedDrafts = getEvaluationDrafts(inscripcionIdNumber, etapa)
+      const savedDrafts = { ...getEvaluationDrafts(inscripcionIdNumber, etapa) }
+      const excluidos = new Set(loadedItems.filter(item => item.motivoExclusion).map(item => item.evaluadorId))
+      if (excluidos.size > 0) {
+        loadedItems.forEach(item => {
+          if (excluidos.has(item.evaluadorId)) delete savedDrafts[item.id]
+        })
+        setEvaluationDrafts(inscripcionIdNumber, etapa, savedDrafts)
+      }
       setDrafts(savedDrafts)
       setModifiedByRow(Object.fromEntries(loadedItems.map((item) => [item.id, Boolean(savedDrafts[item.id])])))
       setErrorsByRow(Object.fromEntries(loadedItems.map((item) => {
@@ -294,7 +308,13 @@ const EvaluacionEtapaPage = ({ title, etapa, embedded = false }: EvaluacionEtapa
     )
     if (changedItems.length === 0) return
 
-    const hasValidationErrors = changedItems.some((item) => Boolean(errorsByRow[item.id]))
+    const hasValidationErrors = changedItems.some((item) => {
+      const draft = drafts[item.id]
+      const score = Object.prototype.hasOwnProperty.call(draft ?? {}, 'puntajeAspirante')
+        ? draft?.puntajeAspirante
+        : item.puntajeAspirante ?? undefined
+      return buildValidationMessage(score, item.puntajeMax) !== null
+    })
     if (hasValidationErrors) {
       window.alert('Hay filas con errores de validación. Revise los puntajes antes de actualizar.')
       return
@@ -350,9 +370,28 @@ const EvaluacionEtapaPage = ({ title, etapa, embedded = false }: EvaluacionEtapa
   // Promedio de los totales de cada evaluador, calculado con lo que se ve (incluidos los cambios sin guardar). Al guardar,
   // el backend recalcula el mismo valor.
   const totalEntrevista = useMemo(
-    () => promediarTotales(gruposEntrevista.map((grupo) => sumarAspectos(grupo.items, drafts))),
+    () => promediarTotales(gruposEntrevista
+      .filter(grupo => !grupo.items.some(item => item.motivoExclusion))
+      .map(grupo => sumarAspectos(grupo.items, drafts))),
     [gruposEntrevista, drafts],
   )
+
+  const confirmarExclusion = async () => {
+    if (!exclusion?.motivo.trim() || guardandoExclusion) return
+    setGuardandoExclusion(true)
+    setSaveMessage(null)
+    try {
+      await excluirEvaluadorDeEntrevista(inscripcionIdNumber, exclusion.evaluadorId, exclusion.motivo.trim())
+      evaluacionCache.delete(`${inscripcionIdNumber}-${etapa}`)
+      setExclusion(null)
+      await loadEvaluacion()
+      setSaveMessage({ kind: 'success', text: 'Evaluador excluido del cálculo de la entrevista.' })
+    } catch (error) {
+      setSaveMessage({ kind: 'error', text: error instanceof Error ? error.message : 'No fue posible excluir al evaluador.' })
+    } finally {
+      setGuardandoExclusion(false)
+    }
+  }
 
   const content = (
     <section
@@ -373,7 +412,8 @@ const EvaluacionEtapaPage = ({ title, etapa, embedded = false }: EvaluacionEtapa
       {!loading && !error && isEntrevista && isEvaluadorOnly && usuarioId != null && (
         <p className="evaluacion-etapa-page__status" role="status">
           <strong>Tu entrevista: {getEstadoEntrevista(items, usuarioId).label}</strong>
-          {' · '}{getEstadoEntrevista(items, usuarioId).completos} de {getEstadoEntrevista(items, usuarioId).total} registros calificados
+          {getEstadoEntrevista(items, usuarioId).total > 0 &&
+            ` · ${getEstadoEntrevista(items, usuarioId).completos} de ${getEstadoEntrevista(items, usuarioId).total} registros calificados`}
           {hasUnsavedChanges ? ' · Tienes cambios sin guardar.' : ''}
         </p>
       )}
@@ -484,8 +524,35 @@ const EvaluacionEtapaPage = ({ title, etapa, embedded = false }: EvaluacionEtapa
       {!loading && !error && isEntrevista && entrevistaItems.length > 0 && (
         <div className="evaluacion-etapa-page__groups">
           {saveMessage ? <p role="status" className={`evaluacion-etapa-page__save-message evaluacion-etapa-page__save-message--${saveMessage.kind}`}>{saveMessage.text}</p> : null}
-          {gruposEntrevista.map((grupo) => (
+          {gruposEntrevista.map((grupo) => {
+            const evaluadorId = grupo.items[0].evaluadorId
+            const motivoExclusion = grupo.items.find(item => item.motivoExclusion)?.motivoExclusion
+            const pendiente = grupo.items.some(item => !esTotalCalculado(item) && !item.fechaRegistro && item.puntajeAspirante == null)
+            const puedeExcluir = puedeGestionarEvaluadores && !isEstadoFinal && evaluadorId != null && !motivoExclusion && pendiente
+            return (
             <ResponsiveInterviewGroup key={grupo.evaluadorKey} label={grupo.evaluadorLabel}>
+              {motivoExclusion && <p className="evaluacion-etapa-page__status">Excluido de la entrevista. Motivo: {motivoExclusion}</p>}
+              {puedeExcluir && (exclusion && exclusion.evaluadorId === evaluadorId ? (
+                <form className="evaluacion-etapa-page__exclusion" onSubmit={event => {
+                  event.preventDefault()
+                  void confirmarExclusion()
+                }}>
+                  <label>
+                    Motivo de exclusión
+                    <textarea value={exclusion.motivo} maxLength={1000} required
+                      onChange={event => setExclusion({ evaluadorId, motivo: event.target.value })} />
+                  </label>
+                  <button className="button round" type="submit" disabled={!exclusion.motivo.trim() || guardandoExclusion}>
+                    Confirmar exclusión
+                  </button>
+                  <button className="button round border" type="button" disabled={guardandoExclusion} onClick={() => setExclusion(null)}>
+                    Cancelar
+                  </button>
+                </form>
+              ) : (
+                <button className="button round border" type="button" disabled={guardandoExclusion}
+                  onClick={() => setExclusion({ evaluadorId, motivo: '' })}>Excluir evaluador</button>
+              ))}
               <EvaluacionEtapaSection
                 title="Componentes evaluados"
                 etapa={etapa}
@@ -496,11 +563,12 @@ const EvaluacionEtapaPage = ({ title, etapa, embedded = false }: EvaluacionEtapa
                 isSavingBulk={savingBulk}
                 onChangeDraft={handleChangeDraft}
                 onSaveBulk={grupo.items.every(belongsToCurrentUser) ? handleSaveBulk : undefined}
-                isReadOnly={isEstadoFinal || !grupo.items.every(belongsToCurrentUser)}
+                isReadOnly={Boolean(motivoExclusion) || isEstadoFinal || !grupo.items.every(belongsToCurrentUser)}
                 showConsideraciones={false}
               />
             </ResponsiveInterviewGroup>
-          ))}
+            )
+          })}
           {resumenEntrevista && (
             <section className="evaluacion-etapa-page__summary evaluacion-etapa-page__summary--total" aria-labelledby="total-entrevista-title">
               <h2 id="total-entrevista-title" className="evaluacion-etapa-page__summary-title">Total entrevista</h2>
@@ -508,7 +576,7 @@ const EvaluacionEtapaPage = ({ title, etapa, embedded = false }: EvaluacionEtapa
                 <div>
                   <p className="evaluacion-etapa-page__summary-label">Puntaje (promedio de los evaluadores)</p>
                   <output className="evaluacion-etapa-page__summary-value evaluacion-etapa-page__summary-value--total">
-                    {totalEntrevista}
+                    {totalEntrevista.toLocaleString('es-CO', { maximumFractionDigits: 2 })}
                   </output>
                 </div>
                 <div>

@@ -8,6 +8,7 @@ test('formulario de solicitudes React: validación, documentos y homologación',
   const { default: Form } = await ui.load('/src/modules/solicitudes/components/SolicitudEstudianteForm/SolicitudEstudianteForm.tsx')
   const tipos = [
     { id: 99, nombre: 'Solicitud general', tipoTramiteId: 100 },
+    { id: 13, nombre: 'Inscripción de tema', tipoTramiteId: 105 },
     { id: 6, nombre: 'Tema de trabajo de investigación', tipoTramiteId: 101 },
     { id: 1, nombre: 'Homologación', tipoTramiteId: 102 },
     { id: 11, nombre: 'Crédito condonable', tipoTramiteId: 103 },
@@ -60,6 +61,14 @@ test('formulario de solicitudes React: validación, documentos y homologación',
     await ui.waitFor(() => assert.equal(Boolean(view.queryByText('Cargando documentos requeridos...')), false))
     submit(view)
     assert.equal(sent[0]?.solicitudBaseId, 50)
+  })
+
+  await t.test('solo la inscripción de tema muestra el recordatorio de PDF bilingüe', async s => {
+    const view = mount(s)
+    await select(view, 13)
+    assert.ok(view.getByText(/español e inglés, en un único formato y archivo PDF/))
+    await select(view, 99)
+    assert.equal(view.queryByText(/español e inglés/), null)
   })
 
   await t.test('sin tipo o con configuración incompleta no envía solicitudes', async s => {

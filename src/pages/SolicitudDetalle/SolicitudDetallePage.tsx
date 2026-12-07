@@ -22,6 +22,7 @@ import {
 import { getSolicitudDocumentosAdjuntos } from '../../modules/solicitudes/api/solicitudDocumentosService'
 import { getActas } from '../../modules/actas/api'
 import type { ActaDto } from '../../modules/actas/types'
+import AdjuntosPendientes from '../../modules/solicitudes/components/DocumentosAdjuntos/AdjuntosPendientes'
 import DocumentosAdjuntos from '../../modules/solicitudes/components/DocumentosAdjuntos/DocumentosAdjuntos'
 import StatusBadge from '../../modules/solicitudes/components/StatusBadge/StatusBadge'
 import type { HomologacionHistorialDto, SolicitudAcademicaDto, SolicitudHistorialDto } from '../../modules/solicitudes/api/types'
@@ -939,6 +940,16 @@ const SolicitudDetallePage = () => {
                 }
               }}
             />
+
+            {isEstudiante && estudianteId === solicitud.estudianteId && esSolicitudTrabajoGrado
+              && currentEstado === 'EN_VALIDACION_COORDINACION' && solicitud.tipoTramiteCodigo && (
+                <AdjuntosPendientes
+                  key={solicitud.id}
+                  solicitudId={solicitud.id}
+                  codigoTipoTramite={solicitud.tipoTramiteCodigo}
+                  onUploaded={() => void loadDocumentos(solicitud.id, solicitud.tipoTramiteCodigo ?? '')}
+                />
+              )}
 
             {(canSignAllDocuments || signError || signSuccess) && (
               <section className="solicitud-detalle-page__signature-actions">

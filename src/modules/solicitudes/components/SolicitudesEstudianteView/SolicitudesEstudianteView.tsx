@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../../context/Auth'
 import { BackButton } from '../../../../components'
 import { uploadDocument } from '../../../../api/documentUploadService'
 import { fileToBase64 } from '../../../../utils/fileToBase64'
 import { sha256Hex } from '../../../../utils/sha256'
+import { HttpError } from '../../../../shared/http/httpClient'
+import { isPdfFile, PDF_FILE_ACCEPT } from '../../../../shared/files/pdfFile'
 import SolicitudEstudianteForm, {
   type SolicitudEstudianteInitialValues,
   type SolicitudEstudiantePayload,
@@ -27,6 +29,18 @@ import {
 import SolicitudesFiltersBar from '../SolicitudesFiltersBar/SolicitudesFiltersBar'
 import { compareSolicitudesDesc } from '../../utils/ordenSolicitudes'
 import './SolicitudesEstudianteView.css'
+
+interface AdjuntoPendiente {
+  id: number
+  nombre: string
+  file: File
+  error: string | null
+}
+
+interface CargaPendiente {
+  solicitudId: number
+  archivos: AdjuntoPendiente[]
+}
 
 const PAGE_SIZE = 10
 const identityTipoSolicitud = (tipo: TipoSolicitudDto) => tipo
@@ -78,6 +92,8 @@ const SolicitudesEstudianteView = ({
   const [loading, setLoading] = useState(true)
   const [loadingTipos, setLoadingTipos] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [cargaPendiente, setCargaPendiente] = useState<CargaPendiente | null>(null)
+  const guardandoRef = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [formSuccess, setFormSuccess] = useState<string | null>(null)
@@ -204,19 +220,63 @@ const SolicitudesEstudianteView = ({
     }
   }, [excludeTipoSolicitudIds, includeTipoSolicitudIds, transformTipoSolicitud, viewMode])
 
+  const guardarAdjuntos = async (carga: CargaPendiente, usuarioId: number) => {
+    const pendientes: AdjuntoPendiente[] = []
+    for (const documento of carga.archivos) {
+      const { file } = documento
+      try {
+        const checksum = await sha256Hex(await file.arrayBuffer())
+        const respuesta = await uploadDocument({
+          tipoDocumentoTramiteId: documento.id,
+          nombreArchivo: file.name,
+          tramiteId: carga.solicitudId,
+          usuarioCargaId: usuarioId,
+          aspiranteCargaId: null,
+          contenidoBase64: await fileToBase64(file),
+          mimeType: file.type || 'application/pdf',
+          tamanoBytes: file.size,
+          checksum,
+        })
+        if (!Number.isInteger(respuesta?.id) || respuesta.id <= 0) {
+          throw new Error('El servidor no confirmó el registro del archivo.')
+        }
+      } catch (error) {
+        const mensaje = error instanceof HttpError && error.status === 413
+          ? 'El servidor rechazó el archivo por su tamaño.'
+          : error instanceof Error ? error.message : 'No fue posible cargar el archivo.'
+        pendientes.push({ ...documento, error: mensaje })
+      }
+    }
+
+    if (pendientes.length > 0) {
+      setCargaPendiente({ ...carga, archivos: pendientes })
+      return
+    }
+
+    setCargaPendiente(null)
+    setFormSuccess('Solicitud y documentos registrados correctamente.')
+    setCurrentPage(1)
+    setViewMode('LIST')
+    if (estudianteId !== null) {
+      await loadSolicitudes(estudianteId).catch(error => {
+        setError(error instanceof Error ? error.message : 'No fue posible actualizar el listado.')
+      })
+    }
+  }
+
   const handleRegisterSolicitud = async (payload: SolicitudEstudiantePayload) => {
+    if (guardandoRef.current || cargaPendiente) return
     if (estudianteId === null || usuarioSappId === null) {
       setFormError('No hay información de usuario en sesión')
       return
     }
 
+    guardandoRef.current = true
+    setSaving(true)
+    setFormError(null)
+    setFormSuccess(null)
     try {
-      setSaving(true)
-      setFormError(null)
-      setFormSuccess(null)
-      const existingIds = new Set(rows.map((row) => row.id))
-
-      const createdSolicitud = await createSolicitudAcademica({
+      const solicitud = await createSolicitudAcademica({
         estudianteId,
         tipoSolicitudId: payload.tipoSolicitudId,
         tituloTrabajo: payload.tituloTrabajo,
@@ -232,71 +292,33 @@ const SolicitudesEstudianteView = ({
             ? payload.solicitudHomologacionesAsignaturas
             : undefined,
       })
-
-      const refreshedSolicitudes = await getSolicitudesAcademicasByEstudiante(estudianteId)
-      setRows(
-        refreshedSolicitudes.filter((solicitud) => {
-          if (includeTipoSolicitudIds && !includeTipoSolicitudIds.includes(solicitud.tipoSolicitudId)) return false
-          if (filterSolicitud && !filterSolicitud(solicitud)) return false
-          return !excludeTipoSolicitudIds?.has(solicitud.tipoSolicitudId)
-        }),
+      if (!solicitud?.id) {
+        throw new Error('El servidor no devolvió el identificador de la solicitud. Consulta el listado antes de volver a radicar.')
+      }
+      const archivos = payload.documentos.flatMap(({ id, nombre, file }) =>
+        file ? [{ id, nombre, file, error: null }] : [],
       )
-      setCurrentPage(1)
-
-      const inferredSolicitudId =
-        createdSolicitud?.id ??
-        refreshedSolicitudes.find((solicitud) => !existingIds.has(solicitud.id))?.id ??
-        refreshedSolicitudes[0]?.id
-
-      if (!inferredSolicitudId) {
-        throw new Error('Se creó la solicitud pero no fue posible determinar el trámite para cargar documentos.')
-      }
-
-      const documentosSeleccionados = payload.documentos.filter((documento) => documento.file)
-      const failedUploads: string[] = []
-
-      for (const documento of documentosSeleccionados) {
-        const file = documento.file
-        if (!file) {
-          continue
-        }
-
-        try {
-          const buffer = await file.arrayBuffer()
-          const contenidoBase64 = await fileToBase64(file)
-          const checksum = await sha256Hex(buffer)
-
-          await uploadDocument({
-            tipoDocumentoTramiteId: documento.id,
-            nombreArchivo: file.name,
-            tramiteId: inferredSolicitudId,
-            usuarioCargaId: usuarioSappId,
-            aspiranteCargaId: null,
-            contenidoBase64,
-            mimeType: file.type || 'application/octet-stream',
-            tamanoBytes: file.size,
-            checksum,
-          })
-        } catch (uploadError) {
-          const message = uploadError instanceof Error ? uploadError.message : 'Error desconocido'
-          failedUploads.push(`${documento.nombre}: ${message}`)
-        }
-      }
-
-      if (failedUploads.length > 0) {
-        const failedDetails = failedUploads.join(' | ')
-        throw new Error(`La solicitud se creó, pero falló la carga de algunos documentos. ${failedDetails}`)
-      }
-
-      setFormSuccess('Solicitud y documentos registrados correctamente.')
-      setViewMode('LIST')
+      await guardarAdjuntos({ solicitudId: solicitud.id, archivos }, usuarioSappId)
     } catch (saveError) {
       setFormError(saveError instanceof Error ? saveError.message : 'No fue posible registrar la solicitud.')
+      throw saveError
     } finally {
+      guardandoRef.current = false
       setSaving(false)
     }
   }
 
+  const reintentarAdjuntos = async () => {
+    if (!cargaPendiente || usuarioSappId === null || guardandoRef.current) return
+    guardandoRef.current = true
+    setSaving(true)
+    try {
+      await guardarAdjuntos(cargaPendiente, usuarioSappId)
+    } finally {
+      guardandoRef.current = false
+      setSaving(false)
+    }
+  }
 
   const rowsDelTipoSeleccionado = useMemo(
     () => rows.filter((row) => (tipoSolicitudId === null ? true : row.tipoSolicitudId === tipoSolicitudId)),
@@ -333,7 +355,7 @@ const SolicitudesEstudianteView = ({
 
   return (
     <section className="solicitudes-estudiante-view">
-      {viewMode === 'FORM' ? (
+      {viewMode === 'FORM' && !cargaPendiente && !saving ? (
         <BackButton onClick={() => setViewMode('LIST')}>Volver al listado</BackButton>
       ) : null}
       <header className="solicitudes-estudiante-view__header">
@@ -357,8 +379,40 @@ const SolicitudesEstudianteView = ({
         <p className="solicitudes-estudiante-view__status">Cargando información...</p>
       ) : error ? (
         <p className="solicitudes-estudiante-view__status solicitudes-estudiante-view__status--error">{error}</p>
+      ) : cargaPendiente ? (
+        <section aria-label="Documentos pendientes de carga">
+          <p role="status">La solicitud #{cargaPendiente.solicitudId} está radicada. Reintenta los archivos pendientes.</p>
+          <ul>
+            {cargaPendiente.archivos.map((documento, index) => (
+              <li key={index}>
+                <p>{documento.nombre} · {documento.file.name}</p>
+                {documento.error && <p role="alert">{documento.error}</p>}
+                <label>
+                  Reemplazar {documento.file.name}
+                  <input type="file" accept={PDF_FILE_ACCEPT} disabled={saving} onChange={event => {
+                    const file = event.target.files?.[0]
+                    if (!file) return
+                    setCargaPendiente(actual => actual && ({
+                      ...actual,
+                      archivos: actual.archivos.map((adjunto, posicion) => {
+                        if (posicion !== index) return adjunto
+                        return isPdfFile(file)
+                          ? { ...adjunto, file, error: null }
+                          : { ...adjunto, error: 'Selecciona un archivo PDF para reemplazar el original.' }
+                      }),
+                    }))
+                  }} />
+                </label>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="solicitudes-estudiante-view__primary" disabled={saving} onClick={() => void reintentarAdjuntos()}>
+            {saving ? 'Cargando documentos...' : 'Reintentar carga'}
+          </button>
+        </section>
       ) : viewMode === 'LIST' ? (
         <>
+          {formSuccess && <p role="status">{formSuccess}</p>}
           <SolicitudesFiltersBar
             estadoId={estadoIdActivo}
             tipoSolicitudId={tipoSolicitudId}
@@ -404,7 +458,6 @@ const SolicitudesEstudianteView = ({
           {formError && (
             <p className="solicitudes-estudiante-view__status solicitudes-estudiante-view__status--error">{formError}</p>
           )}
-          {formSuccess && <p className="solicitudes-estudiante-view__status">{formSuccess}</p>}
           <SolicitudEstudianteForm
             tipos={tiposSolicitud}
             estudianteId={estudianteId as number}

@@ -26,7 +26,9 @@ export async function validateEvaluacionCompleta(
         continue
       }
 
+      const excluidos = new Set(items.filter(item => item.motivoExclusion).map(item => item.evaluadorId))
       const hasInvalidScores = items.some((item) => {
+        if (etapa === 'ENTREVISTA' && excluidos.has(item.evaluadorId)) return false
         const puntaje = item.puntajeAspirante
         const puntajeMax = Number(item.puntajeMax)
 

@@ -246,7 +246,7 @@ const EvaluacionEtapaSection = ({
                   <td data-label="Puntaje máximo" className="evaluacion-etapa-section__cell-max">{total.puntajeMax}</td>
                   <td className="evaluacion-etapa-section__cell-nota">
                     <output className="evaluacion-etapa-section__total-value" aria-label={`Total de ${total.aspecto}`}>
-                      {totalCalculado}
+                      {totalCalculado.toLocaleString('es-CO', { maximumFractionDigits: 2 })}
                     </output>
                   </td>
                   {showObservations ? <td data-label="Observaciones" /> : null}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { TIPO_TEMA_TRABAJO_GRADO_ID } from '../../../trabajos-grado/constants'
 import { DocumentUploadCard } from '../../../../components'
 import { getDocumentosPorTipoTramite } from '../../../../api/tramiteDocumentService'
 import type { TramiteDocumentoDto } from '../../../../api/tramiteDocumentTypes'
@@ -985,6 +986,9 @@ const SolicitudEstudianteForm = ({
       <div className="solicitud-estudiante-form__section">
         <h4>Documentos</h4>
         {selectedTipoLabel && <p className="solicitud-estudiante-form__help">Requisitos para: {selectedTipoLabel}</p>}
+        {tipoSolicitudId === TIPO_TEMA_TRABAJO_GRADO_ID && (
+          <p className="solicitud-estudiante-form__help">Presenta el tema en español e inglés, en un único formato y archivo PDF.</p>
+        )}
 
         {loadingDocumentos ? (
           <p className="solicitud-estudiante-form__empty">Cargando documentos requeridos...</p>

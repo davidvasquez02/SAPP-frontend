@@ -17,11 +17,15 @@ test('convocatorias React: fechas, duplicados, periodo y asignación de evaluado
         { uuid: 'uuid-auto', fullName: 'Luis Carlos Gomez Florez', tieneRolDocentePosgrados: true },
         { uuid: 'uuid-sin-rol', fullName: 'Sin rol docente', tieneRolDocentePosgrados: false },
       ] })
-      if (path.endsWith('/programaAcademico')) return Response.json({ ok: true, data: [{ id: 1, nombre: 'Maestría', codigoUis: 'MISI' }] })
+      if (path.endsWith('/programaAcademico')) return Response.json({ ok: true, data: [{ id: 1, nombre: 'Maestría', codigoUis: 'MISI' }, { id: 2, nombre: 'Doctorado', codigoUis: 'DCC' }] })
       if (path.endsWith('/periodoAcademico')) return Response.json({ ok: true, data: periods })
       if (path.endsWith('/periodoAcademicoFecha')) {
         periodWrites.push(JSON.parse(init.body))
         return periodFailure ? Response.json({ message: 'Fechas no disponibles' }, { status: 503 }) : Response.json({ ok: true, data: null })
+      }
+      if (path.endsWith('/convocatoriaAdmision/lote')) {
+        creations.push(JSON.parse(init.body))
+        return Response.json({ ok: true, data: [{ id: 107 }, { id: 108 }] })
       }
       if (path.endsWith('/convocatoriaAdmision')) {
         if (duplicate) return Response.json({ message: 'duplicate key uq_convocatoria' }, { status: 409 })
@@ -96,6 +100,19 @@ test('convocatorias React: fechas, duplicados, periodo y asignación de evaluado
     assert.equal(view.queryAllByRole('option', { name: 'Ana de prueba' }).length, 0)
     ui.fireEvent.click(view.getByRole('button', { name: 'Quitar' }))
     assert.ok(view.getByRole('option', { name: 'Ana de prueba' }))
+  })
+
+  await t.test('MISI y DCC se radican juntos con los mismos datos y docentes adicionales', async s => {
+    const view = mount(s)
+    await ready(view)
+    set(view, /^Programa/, 'ambos')
+    addProfesor(view)
+    submit(view)
+    await ui.waitFor(() => assert.equal(success.length, 1))
+    assert.equal(creations.length, 1)
+    assert.deepEqual(creations[0].convocatorias.map(item => [item.programaId, item.periodoId, item.cupos]), [[1, 7, 12], [2, 7, 12]])
+    assert.deepEqual(creations[0].profesoresUuid, ['uuid-prof'])
+    assert.equal(assignments.length, 0)
   })
 
   await t.test('periodo existente se reutiliza sin crear nuevas fechas', async s => {

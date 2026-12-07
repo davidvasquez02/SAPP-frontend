@@ -22,5 +22,6 @@ test('totales de evaluación: suma por evaluador y promedio de la entrevista', a
 
   assert.equal(promediarTotales([]), 0)
   assert.equal(promediarTotales([5, 4]), 4.5)
+  assert.equal(promediarTotales([1, 1.01]), 1.01)
   assert.equal(promediarTotales([10, 9, 8.5]), 9.17)
 })

@@ -1,5 +1,13 @@
 # SAPP Frontend — sistema de apoyo a posgrados EISI–UIS
 
+## Ajustes de la validación del 26 de noviembre de 2026
+
+En admisiones, el formulario permite crear MISI y DCC en una operación conjunta con el mismo periodo, fechas, cupos y docentes adicionales. La revisión documental actualiza la inscripción aunque se abra el enlace directo. Las notas aceptan cero como calificación registrada y hasta dos decimales. Gestión puede excluir a un evaluador con calificación pendiente si queda otro evaluador en la entrevista. El listado docente muestra primero sus aspirantes pendientes y reúne al resto en una segunda sección.
+
+En trabajos de grado, el envío de tema recuerda que debe entregarse en español e inglés en un único PDF. Si falla una carga durante la radicación, el formulario conserva el identificador y permite reintentar los archivos pendientes. El estudiante también puede completar los adjuntos desde su propia solicitud mientras esté en validación de coordinación.
+
+La compilación pasó y la suite principal registró 675 de 710 aprobadas, con los 35 fallos que ya estaban en HEAD. Los cambios usan los entornos existentes. Reutilizar Node 24.11.0, npm 11.6.1 y el lockfile con React 19.2.3, React Router 7.11.0, TypeScript 5.9.3 y Rolldown-Vite 7.2.5. Ejecutar `npm run dev` para desarrollo y `npm run build`, `npm test` y `npm run test:coverage` para validar. Los endpoints nuevos requieren el backend privado actualizado y la migración de exclusiones antes del despliegue. El estado de los 20 puntos y sus dependencias queda en [HANDOFF.md](HANDOFF.md).
+
 ## Cupos de nuevas convocatorias de admisión — 2026-11-25
 
 En el calendario académico, «Nueva convocatoria» propone 12 cupos. El valor se puede editar antes de crear la convocatoria.

@@ -72,6 +72,19 @@ export const createConvocatoriaAdmision = async (
   return response.data ?? undefined
 }
 
+export const createConvocatoriasAdmisionEnLote = async (
+  convocatorias: CreateConvocatoriaRequest[],
+  profesoresUuid: string[],
+): Promise<void> => {
+  const response = await httpPost<ConvocatoriaAdmisionListResponse>(
+    '/sapp/convocatoriaAdmision/lote',
+    { convocatorias, profesoresUuid },
+  )
+  if (!response.ok) {
+    throw new Error(response.message || 'Error al crear las convocatorias')
+  }
+}
+
 export const cerrarConvocatoriaAdmision = async (convocatoriaId: number): Promise<void> => {
   const response = await httpPut<ConvocatoriaAdmisionCloseResponse>(
     `/sapp/convocatoriaAdmision/cerrar/${convocatoriaId}`

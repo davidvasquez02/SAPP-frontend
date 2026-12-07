@@ -11,13 +11,19 @@ test('evaluación por etapa: notas, borradores y propiedad de entrevista', async
   const { evaluacionCache, hojaVidaDocCache } = await ui.load('/src/modules/admisiones/pages/EvaluacionEtapaPage/evaluacionPrefetchCache.ts')
   const draftStore = await ui.load('/src/modules/admisiones/utils/evaluacionDraftStore.ts')
   let items, writes, fail
-  const item = (id = 1, owner = 10) => ({ id, evaluadorId: owner, evaluador: `Evaluador ${owner}`, nombre: `Aspecto ${id}`, aspecto: `Aspecto ${id}`, codigo: `ASP${id}`, etapaEvaluacion: 'ENTREVISTA', puntajeMax: 5, puntajeAspirante: 2, observaciones: '', consideraciones: '["Criterio uno", "Criterio dos"]' })
+  const item = (id = 1, owner = 10) => ({ id, evaluadorId: owner, evaluador: `Evaluador ${owner}`, nombre: `Aspecto ${id}`, aspecto: `Aspecto ${id}`, codigo: `ASP${id}`, etapaEvaluacion: 'ENTREVISTA', puntajeMax: 5, puntajeAspirante: 2, fechaRegistro: '2026-11-26', observaciones: '', consideraciones: '["Criterio uno", "Criterio dos"]' })
   t.beforeEach(() => {
     evaluacionCache.clear(); hojaVidaDocCache.clear(); for (const e of ['ENTREVISTA', 'HOJA_DE_VIDA', 'EXAMEN_DE_CONOCIMIENTOS']) draftStore.clearEvaluationDrafts(160, e)
     items = [item()]; writes = []; fail = false
     ui.response((url, init) => {
       if (fail) return Response.json({ message: 'Evaluación no disponible' }, { status: 503 })
-      if (init.method === 'PUT') { const body = JSON.parse(init.body); writes.push(body); items = items.map(i => ({ ...i, ...body.find(b => b.id === i.id) })); return Response.json({ ok: true }) }
+      if (String(url).includes('/exclusion')) {
+        const body = JSON.parse(init.body)
+        writes.push(body)
+        items = items.map(item => item.codigo === 'ENTREV_MIEM_COMIT' ? { ...item, motivoExclusion: body.motivo } : item)
+        return Response.json({ ok: true })
+      }
+      if (init.method === 'PUT') { const body = JSON.parse(init.body); writes.push(body); items = items.map(i => (body.some(b => b.id === i.id) ? { ...i, ...body.find(b => b.id === i.id), fechaRegistro: '2026-11-26' } : i)); return Response.json({ ok: true }) }
       if (String(url).includes('/document?')) return Response.json({ ok: true, data: [] })
       return Response.json({ ok: true, data: items })
     })
@@ -31,10 +37,21 @@ test('evaluación por etapa: notas, borradores y propiedad de entrevista', async
   const save = v => ui.fireEvent.click(v.getByRole('button', { name: 'Guardar', exact: true }))
   await t.test('notas vacías, negativas y mayores al máximo bloquean guardar', async s => {
     const v = mount(s); await v.findByLabelText('Nota')
-    for (const [value, message] of [['', 'Ingrese un número'], ['-1', 'El puntaje no puede ser negativo'], ['6', 'No puede superar el puntaje máximo']]) {
+    for (const [value, message] of [['', 'Ingrese un número'], ['-1', 'El puntaje no puede ser negativo'], ['6', 'No puede superar el puntaje máximo'], ['1.234', 'Ingrese un puntaje con máximo dos decimales']]) {
       setScore(v, value); assert.ok(v.getByText(message)); assert.equal(v.getByRole('button', { name: 'Guardar' }).disabled, true)
     }
     assert.equal(writes.length, 0)
+  })
+  await t.test('un cero inicial sin registro aparece vacío y se puede calificar con cero', async s => {
+    items = [{ ...item(), puntajeAspirante: 0, fechaRegistro: null }]
+    const v = mount(s, { etapa: 'ENTREVISTA', roles: ['DOCENTE_POSGRADOS'] })
+    const input = await v.findByLabelText('Nota')
+    assert.equal(input.value, '')
+    setScore(v, '0')
+    save(v)
+    await v.findByText('Calificación guardada correctamente.')
+    assert.equal(writes[0][0].puntajeAspirante, 0)
+    assert.equal(v.getByLabelText('Nota').value, '0')
   })
   await t.test('guardar normaliza observaciones y limpia borradores solo tras éxito', async s => {
     const v = mount(s); await v.findByLabelText('Nota'); setScore(v, '0'); ui.fireEvent.change(v.getByLabelText('Observaciones'), { target: { value: '  Revisado  ' } }); save(v)
@@ -62,6 +79,21 @@ test('evaluación por etapa: notas, borradores y propiedad de entrevista', async
     items.push(item(2, 20)); const v = mount(s, { etapa: 'ENTREVISTA' }); await v.findAllByLabelText('Nota')
     assert.equal(v.getAllByLabelText('Nota').filter(e => e.disabled).length, 1)
     const criteria = v.getAllByRole('button', { name: 'Ver criterios' })[0]; ui.fireEvent.click(criteria); assert.equal(criteria.getAttribute('aria-expanded'), 'true')
+  })
+  await t.test('gestión excluye a un evaluador pendiente con motivo obligatorio', async s => {
+    items = [
+      { ...item(), puntajeAspirante: 0, fechaRegistro: null },
+      { ...item(2), codigo: 'ENTREV_MIEM_COMIT' },
+    ]
+    const v = mount(s, { etapa: 'ENTREVISTA' })
+    ui.fireEvent.click(await v.findByRole('button', { name: 'Excluir evaluador' }))
+    const confirm = v.getByRole('button', { name: 'Confirmar exclusión' })
+    assert.equal(confirm.disabled, true)
+    ui.fireEvent.change(v.getByLabelText('Motivo de exclusión'), { target: { value: '  No asistió  ' } })
+    ui.fireEvent.click(confirm)
+    await v.findByText('Excluido de la entrevista. Motivo: No asistió')
+    assert.deepEqual(writes, [{ motivo: 'No asistió' }])
+    assert.equal(v.getByLabelText('Nota').disabled, true)
   })
   await t.test('hoja de vida sin archivo mantiene acciones PDF deshabilitadas y no guarda observaciones', async s => {
     const v = mount(s, { etapa: 'HOJA_DE_VIDA' }); await v.findByText('No se encontró documento de hoja de vida para previsualizar.')

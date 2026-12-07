@@ -1,3 +1,46 @@
+## Consolidado de la reunión del 26 de noviembre de 2026
+
+Estado de trabajo al 6 de diciembre de 2026. Las bases de revisión fueron frontend privado `b2c7a02`, backend privado `fdf0d3f`, frontend público `7392dc5` con cambios locales preexistentes del usuario y backend público `e7c536c` consultado para identificar contratos. Las modificaciones están en las copias de trabajo privadas. El frontend y el backend públicos conservan sus copias de trabajo.
+
+| Punto | Estado | Trabajo o decisión pendiente |
+| --- | --- | --- |
+| 01 | Operación IAM pendiente | Gestión de roles retira un rol de cliente por UUID. `ADMIN_POSGRADOS` está reservado para una sesión administradora. Verificar la cuenta institucional de Fabio Martínez, retirar ese rol y comprobar los demás roles en IAM. |
+| 02 | Implementado | `POST /convocatoriaAdmision/lote` registra MISI y DCC y sus docentes adicionales en una transacción. Usa el periodo existente o el creado por el flujo actual. La opción conjunta comparte fechas, cupos y docentes. |
+| 03 | Implementado | El detalle privado ejecuta la transición cuando recibe el estado pendiente aun con enlace directo. Se invalida la caché en las transiciones y se descartan respuestas de documentos obsoletas. El backend sincroniza el cambio e informa errores de estado. |
+| 04 | Pendiente de reglamento | `PonderacionAdmisionService` y `EvaluacionAdmisionService` toman las ponderaciones del catálogo. Compartir ambas tablas de hoja de vida, su artículo o versión y confirmar cuándo aplica cada una. |
+| 05 | Implementado | La API rechaza negativos y más de dos decimales significativos, y redondea los resultados a dos decimales con `HALF_UP`. El frontend valida la entrada y calcula el promedio en centavos para coincidir en los puntos medios. |
+| 06 | Implementado con migración pendiente | `POST /evaluacionAdmision/{inscripcionId}/entrevistas/{evaluadorId}/exclusion`. Gestión excluye un evaluador incompleto, con motivo obligatorio, si queda otro. El motivo, el autor y la fecha quedan en su fila `ENTREV_MIEM_COMIT` y sus notas se conservan. Los totales y la validación de cierre omiten esa entrevista. |
+| 07 | Implementado | El criterio sin fecha de registro se entrega como vacío. El cero calificado se guarda y cuenta para completar la entrevista. |
+| 08 | Implementado | `AdmisionesProfesorPage` separa pendientes del evaluador y demás aspirantes de las convocatorias activas, con información de programa en cada tarjeta. |
+| 09 | Implementado | `SolicitudEstudianteForm` muestra el aviso bilingüe y de PDF único al elegir inscripción de tema. |
+| 10 | Pendiente de flujo | `FlujoTemaTrabajo` tiene aprobación propia y la radicación normal crea un nuevo registro. Confirmar desde qué estado puede pedirse el cambio y si el nuevo registro sigue la misma aprobación de comité. |
+| 11 | Pendiente de flujo | `FlujoTrabajoGrado` ya enlaza un reintento con `solicitudBaseId` para el estado `APLAZADA`. Confirmar estados de origen del cambio de propuesta y si vuelve a comité, consejo y jurados. |
+| 12 | Pendiente de catálogo | La etiqueta pedida ya aparece en administración de rúbricas. Confirmar el código del tipo documental que debe renombrarse en el catálogo de `PROP_TI_MISI`, y si el cambio incluye el nombre de descarga. |
+| 13 | Implementado en código, capacidad pendiente | La radicación usa el ID devuelto por el POST, confirma las cargas y ofrece reintentar solo las fallidas. `POST /document/solicitudes/{solicitudId}/pendiente` recupera un adjunto en una solicitud propia en validación de coordinación. El servidor deduplica reintentos del mismo archivo por checksum. Obtener el PDF de ejemplo de Fabio y verificar un archivo de 30 MB contra el despliegue real, incluido el límite del gateway para el JSON con Base64. |
+| 14 | Pendiente de regla | Definir si la restricción se aplica a todas las solicitudes de trabajo de grado o al mismo tipo, y qué estados se consideran pendientes de respuesta. |
+| 15 | Pendiente de catálogo | `ProcesoEvaluacionPanel` y `ProcesoEvaluacionTgService` seleccionan hoy un `documentoEvaluarId`. Confirmar el código del documento principal por propuesta, defensa y candidatura para asociarlo sin confundirlo con anexos, rúbricas o cartas. |
+| 16 | Pendiente de criterio | Los listados usan fecha de radicación descendente con ID descendente para desempatar. Confirmar criterio nuevo y si aplica a estudiante, coordinación o ambos. |
+| 17 | Pendiente de contrato público | El backend público revisado admite un adjunto de rúbrica en campos planos `rubrica*` y lo exige. El frontend público tiene trabajo local que envía `rubrica` anidada y opcional en concepto escrito. Confirmar obligatoriedad y si el PDF de correcciones es un adjunto aparte de la rúbrica existente. |
+| 18 | Pendiente de backend público | El backend privado avisa a jurados aceptados que ya conceptuaron en una ronda anterior. El filtro por concepto, la elegibilidad para descargar y evaluar, y el cierre de ronda deben quedar coordinados. Confirmar si solo `DESFAVORABLE` reabre o si existe otra forma de solicitar correcciones. `FAVORABLE_CON_OBSERVACIONES` autoriza la sustentación según el catálogo actual. |
+| 19 | Pendiente de backend público | El backend privado enlaza el corregido y la carta por separado y el frontend del estudiante carga primero la carta si la selecciona. El backend público revisado expone el documento principal, pero carece de un endpoint para la carta. Verificar ambos archivos desde una invitación apta cuando se autorice el cambio público del punto 18. |
+| 20 | Pendiente de tabla de distinciones | Compartir tabla de meritorio y laureado con reglas por programa y confirmar qué acto o estado habilita al coordinador para registrar la distinción. |
+
+TF-01, firma documental, y TF-02, generación automática de documentos, son trabajo futuro.
+
+### Entorno y despliegue
+
+- El frontend privado usa Node 24.11.0, npm 11.6.1, React y React DOM 19.2.3, Router 7.11.0, TypeScript 5.9.3, Rolldown-Vite 7.2.5, ESLint 9.39.2. Se reutilizaron `node_modules` y el lockfile. La prueba de navegador usa el Playwright instalado con `SAPP_PLAYWRIGHT_MODULE`.
+- El backend privado usa JDK Microsoft 21.0.9 en `C:/Users/david/.jdks/ms-21.0.9`, Maven 3.8.3 y Spring Boot 4.0.0. Usar el JDK 21 existente, porque Java en el PATH es 17.0.2. Se reutilizó el caché de Maven. No hay un entorno Python que preparar.
+- Aplicar `src/main/resources/db/migration_exclusion_evaluador_admision.sql` del backend antes de desplegarlo. Revisar el contrato del gateway para las rutas nuevas y desplegar el frontend después. No se ejecutó la migración en ninguna base de datos.
+- Para reproducir el límite de PDF, una carga de 30 MB ocupa aproximadamente 40 MB en Base64, además del resto del cuerpo JSON. Confirmar el límite del gateway y el resultado de la API con una solicitud de prueba en el entorno objetivo.
+
+### Verificación
+
+- `npm test` registró 675 de 710 aprobadas. La copia de HEAD registró 668 de 703 aprobadas. Coinciden los fallos detallados de la suite, con 35 fallos en cada ejecución al contar suites padre. Logs del frontend en `.consolidado-sapp-tests.log`, `.consolidado-sapp-coverage.log`, `.consolidado-sapp-build.log` y `.consolidado-sapp-integration.log`.
+- `npm run test:coverage` registró 675 de 710 pruebas aprobadas. El verificador independiente confirmó los 362 archivos de `src`, incluidos 122 TSX. Cobertura global de líneas 85,77 %, frente al 85,69 % de la validación anterior documentada. Por componente, convocatoria 93,36 %, etapa de evaluación 89,54 %, tablero docente 90,40 %, detalle de inscripción 86,05 %, documentos de admisión 92,47 %, formulario de solicitudes 96,48 %, listado estudiantil 87,42 % y adjuntos pendientes 85,00 %.
+- `npm run build` pasó. La integración de documentos de admisión en Edge registró 2 de 6 aprobadas, con los mismos tres casos y su suite padre fallidos en HEAD.
+- El backend pasó 89 pruebas focalizadas. `mvn -o '-Dtest=*,!SappApplicationTests' package` empaquetó y pasó 1644 pruebas. La ejecución sin exclusiones registró 1644 de 1645 aprobadas. `SappApplicationTests.contextLoads` falló por ausencia de una URL JDBC válida para el contexto institucional. Logs del backend en `%TEMP%/sapp-consolidado-backend-area.log`, `%TEMP%/sapp-consolidado-backend-maven.log` y `%TEMP%/sapp-consolidado-backend-package.log`.
+
 ## Cupos de nuevas convocatorias de admisión — 2026-11-25
 
 - `src/modules/admisiones/components/CreateConvocatoriaModal/CreateConvocatoriaModal.tsx` inicia las convocatorias con 12 cupos. El campo sigue siendo editable y el POST conserva el contrato numérico. El formulario de edición conserva los cupos de la convocatoria existente.

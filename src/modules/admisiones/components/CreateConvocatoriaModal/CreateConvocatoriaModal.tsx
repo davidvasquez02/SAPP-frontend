@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { createConvocatoriaAdmision } from '../../api/convocatoriaAdmisionService'
+import { createConvocatoriaAdmision, createConvocatoriasAdmisionEnLote } from '../../api/convocatoriaAdmisionService'
 import type {
   ConvocatoriaAdmisionDto,
   CreateConvocatoriaRequest,
@@ -49,6 +49,9 @@ type FormErrors = Partial<Record<keyof FormState, string>> & {
   general?: string
   warning?: string
 }
+
+const PROGRAMAS_CREACION_CONJUNTA = [1, 2] as const
+const OPCION_AMBOS_PROGRAMAS = 'ambos'
 
 const nowYear = new Date().getFullYear()
 
@@ -340,6 +343,10 @@ export const CreateConvocatoriaModal = ({
     setPendingAssignment(null)
   }
 
+  const permiteCreacionConjunta = PROGRAMAS_CREACION_CONJUNTA.every(
+    id => programas.some(programa => programa.programaId === id),
+  )
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
 
@@ -405,9 +412,19 @@ export const CreateConvocatoriaModal = ({
         observaciones: '',
       }
 
+      const profesoresUuid = selectedProfesores.map((profesor) => profesor.uuid)
+      if (formState.programaId === OPCION_AMBOS_PROGRAMAS) {
+        const convocatorias = PROGRAMAS_CREACION_CONJUNTA.map(programaId => ({ ...payload, programaId }))
+        await createConvocatoriasAdmisionEnLote(convocatorias, profesoresUuid)
+        setSubmitStep('done')
+        await onRefreshConvocatorias()
+        onSuccess('Convocatorias de MISI y DCC creadas correctamente.')
+        onClose()
+        return
+      }
+
       const created = await createConvocatoriaAdmision(payload)
       const convocatoriaId = await resolveCreatedConvocatoriaId(payload, created)
-      const profesoresUuid = selectedProfesores.map((profesor) => profesor.uuid)
 
       if (profesoresUuid.length > 0) {
         try {
@@ -472,6 +489,7 @@ export const CreateConvocatoriaModal = ({
               disabled={isSubmitting || isLoadingOptions || Boolean(pendingAssignment)}
             >
               <option value="">Seleccione...</option>
+              {permiteCreacionConjunta && <option value={OPCION_AMBOS_PROGRAMAS}>MISI y DCC</option>}
               {programas.map((programa) => (
                 <option key={programa.programaId} value={programa.programaId}>
                   {programa.programa}
@@ -482,6 +500,9 @@ export const CreateConvocatoriaModal = ({
               <span className="create-convocatoria-modal__error">{errors.programaId}</span>
             ) : null}
           </label>
+          {formState.programaId === OPCION_AMBOS_PROGRAMAS && (
+            <p>Ambas convocatorias usarán las mismas fechas, cupos y docentes adicionales.</p>
+          )}
 
           <label className="create-convocatoria-modal__field">
             Año

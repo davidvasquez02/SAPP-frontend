@@ -77,6 +77,13 @@ test('admisiones: inicio, convocatoria y entrevistas del profesor', async t => {
   })
   await t.test('docente consulta solo convocatorias activas y un resumen de entrevistas', async s => {
     const v = mount(s, Professor, { roles: ['DOCENTE_POSGRADOS'] }); await v.findByText('Calificado'); await v.findByText('Pendiente de calificación')
+    const pending = v.getByRole('heading', { name: 'Aspirantes pendientes por calificar' }).closest('section')
+    const other = v.getByRole('heading', { name: 'Demás aspirantes' }).closest('section')
+    assert.equal(pending.compareDocumentPosition(other), 4)
+    assert.ok(ui.within(pending).getByText('Aspirante prueba 2'))
+    assert.equal(ui.within(pending).queryByText('Aspirante prueba 1'), null)
+    assert.ok(ui.within(other).getByText('Aspirante prueba 1'))
+    assert.ok(ui.within(other).getByText('Aspirante prueba 3'))
     assert.equal(reads.filter(u => u.pathname.includes('entrevistasPorEvaluador')).length, 1)
     assert.equal(reads.filter(u => u.pathname.endsWith('/convocatoria/108')).length, 0)
     const card = v.getByText('Aspirante prueba 1').closest('article'); ui.fireEvent.keyDown(card, { key: 'Enter' }); await v.findByText('Destino /admisiones/convocatoria/107/inscripcion/160/entrevistas')

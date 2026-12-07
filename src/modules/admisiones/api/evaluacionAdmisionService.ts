@@ -1,4 +1,4 @@
-import { httpGet, httpPut } from '../../../shared/http/httpClient'
+import { httpGet, httpPost, httpPut } from '../../../shared/http/httpClient'
 import type { EvaluacionAdmisionItem, EtapaEvaluacion } from '../types/evaluacionAdmisionTypes'
 import { normalizeEntrevistasPorEvaluador } from '../utils/normalizeEntrevistasPorEvaluador'
 import type { ApiResponse } from './types'
@@ -15,7 +15,11 @@ export const getEvaluacionAdmisionInfo = async (
     throw new Error(response.message || 'Error al obtener la evaluación de admisión')
   }
 
-  return response.data ?? []
+  return (response.data ?? []).map(item =>
+    item.puntajeAspirante === 0 && !item.fechaRegistro
+      ? { ...item, puntajeAspirante: null }
+      : item,
+  )
 }
 
 export interface EntrevistaPorEvaluadorDto {
@@ -35,6 +39,18 @@ export const getEntrevistasPorEvaluador = async (
   }
 
   return normalizeEntrevistasPorEvaluador(response.data)
+}
+
+export const excluirEvaluadorDeEntrevista = async (
+  inscripcionId: number,
+  evaluadorId: number,
+  motivo: string,
+): Promise<void> => {
+  const response = await httpPost<ApiResponse<boolean>>(
+    `/sapp/evaluacionAdmision/${inscripcionId}/entrevistas/${evaluadorId}/exclusion`,
+    { motivo },
+  )
+  if (!response.ok) throw new Error(response.message || 'No fue posible excluir al evaluador.')
 }
 
 export interface RegistroPuntajeUpdateItem {

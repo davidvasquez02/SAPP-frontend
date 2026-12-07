@@ -187,11 +187,6 @@ const AdmisionesProfesorPage = () => {
     })
   }, [activeConvocatorias, inscripcionesByConvocatoria])
 
-  const misiInscripciones = useMemo(
-    () => inscripcionesConConvocatoria.filter((inscripcion) => isMisi(inscripcion)),
-    [inscripcionesConConvocatoria]
-  )
-
   const loadEstadosEntrevista = useCallback(async () => {
     if (!isEvaluadorOnly || usuarioId == null) return
 
@@ -231,9 +226,14 @@ const AdmisionesProfesorPage = () => {
     [estadosEntrevista, loadingEstadosEntrevista],
   )
 
-  const dccInscripciones = useMemo(
-    () => inscripcionesConConvocatoria.filter((inscripcion) => isDcc(inscripcion)),
-    [inscripcionesConConvocatoria]
+  const inscripcionesDeProgramas = inscripcionesConConvocatoria.filter(
+    (inscripcion) => isMisi(inscripcion) || isDcc(inscripcion),
+  )
+  const pendientes = inscripcionesDeProgramas.filter(
+    (inscripcion) => estadosEntrevista[inscripcion.id] === 'Pendiente de calificación',
+  )
+  const demasInscripciones = inscripcionesDeProgramas.filter(
+    (inscripcion) => estadosEntrevista[inscripcion.id] !== 'Pendiente de calificación',
   )
 
   const goToEntrevistas = useCallback(
@@ -269,7 +269,7 @@ const AdmisionesProfesorPage = () => {
         ) : null}
 
         {!loadingInscripciones && rows.length === 0 ? (
-          <p className="admisiones-profesor__status">No hay inscripciones para este programa.</p>
+          <p className="admisiones-profesor__status">No hay aspirantes en este listado.</p>
         ) : null}
 
         {!loadingInscripciones && rows.length > 0 ? (
@@ -333,6 +333,10 @@ const AdmisionesProfesorPage = () => {
                       <div>
                         <dt>Teléfono</dt>
                         <dd>{telefono}</dd>
+                      </div>
+                      <div>
+                        <dt>Programa</dt>
+                        <dd>{getProgramaNombreLargo(inscripcion.programaId, inscripcion.programa)}</dd>
                       </div>
                       <div>
                         <dt>Periodo</dt>
@@ -404,10 +408,13 @@ const AdmisionesProfesorPage = () => {
               </div>
             ) : null}
 
-            {renderProgramaSection(getProgramaNombreLargo(PROGRAMA_MISI, 'MISI'), misiInscripciones)}
-            {renderProgramaSection(
-              getProgramaNombreLargo(PROGRAMA_DCC, 'DCC'),
-              dccInscripciones
+            {loadingEstadosEntrevista ? (
+              <p className="admisiones-profesor__status">Consultando calificaciones...</p>
+            ) : !errorEstadosEntrevista && (
+              <>
+                {renderProgramaSection('Aspirantes pendientes por calificar', pendientes)}
+                {renderProgramaSection('Demás aspirantes', demasInscripciones)}
+              </>
             )}
           </>
         ) : null}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { canManagePosgrados } from '../../auth/roleGuards'
 import { useAuth } from '../../context/Auth'
@@ -12,7 +12,7 @@ import type { DocumentoTramiteUiItem } from '../../modules/documentos/types/ui'
 import { downloadBase64File, openBase64InNewTab } from '../../shared/files/base64FileUtils'
 import './InscripcionDocumentosPage.css'
 import type { InscripcionDetalleOutletContext } from '../InscripcionAdmisionDetalle/InscripcionAdmisionDetallePage'
-import { getCachedDocumentos, invalidateInscripcionDocumentosCache, prefetchInscripcionDocumentos } from './documentosPrefetchCache'
+import { invalidateInscripcionDocumentosCache, loadInscripcionDocumentos } from './documentosPrefetchCache'
 import ReferenciasAcademicasSection from './ReferenciasAcademicasSection'
 
 interface DocumentoActionState {
@@ -32,6 +32,7 @@ const InscripcionDocumentosPage = () => {
     useOutletContext<InscripcionDetalleOutletContext>()
   const navigate = useNavigate()
   const { session, user } = useAuth()
+  const solicitudDocumentos = useRef(0)
   const [documentos, setDocumentos] = useState<DocumentoTramiteUiItem[]>([])
   const [actionStates, setActionStates] = useState<Record<number, DocumentoActionState>>({})
   const [isLoading, setIsLoading] = useState(true)
@@ -64,6 +65,7 @@ const InscripcionDocumentosPage = () => {
   const loadDocumentos = useCallback(
     async ({ showLoader }: { showLoader?: boolean } = {}) => {
       const shouldShowLoader = showLoader ?? false
+      const solicitud = ++solicitudDocumentos.current
 
       try {
         if (shouldShowLoader) {
@@ -71,20 +73,14 @@ const InscripcionDocumentosPage = () => {
         }
 
         setErrorMessage(null)
-        const cached = getCachedDocumentos(tramiteId)
-        const mappedDocumentos = cached ?? (await (async () => {
-          await prefetchInscripcionDocumentos(tramiteId)
-          return getCachedDocumentos(tramiteId) ?? []
-        })())
-
-        setDocumentos(mappedDocumentos)
+        const documentos = await loadInscripcionDocumentos(tramiteId)
+        if (solicitud === solicitudDocumentos.current) setDocumentos(documentos)
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
-        setErrorMessage(message)
-      } finally {
-        if (shouldShowLoader) {
-          setIsLoading(false)
+        if (solicitud === solicitudDocumentos.current) {
+          setErrorMessage(error instanceof Error ? error.message : String(error))
         }
+      } finally {
+        if (solicitud === solicitudDocumentos.current) setIsLoading(false)
       }
     },
     [tramiteId],
@@ -124,6 +120,7 @@ const InscripcionDocumentosPage = () => {
     }
 
     void loadDocumentos({ showLoader: true })
+    return () => { solicitudDocumentos.current++ }
   }, [inscripcionId, loadDocumentos, tramiteId])
 
   const handleApprove = async (id: number, disabled: boolean) => {
@@ -300,6 +297,7 @@ const InscripcionDocumentosPage = () => {
     setIsStartingEvaluacion(true)
     try {
       await iniciarEvaluacion(tramiteId)
+      invalidateInscripcionDocumentosCache(tramiteId)
       invalidateEvaluacionAvailabilityCache(tramiteId)
       let evaluacionStarted = false
       for (let attempt = 0; attempt < EVALUACION_RETRY_ATTEMPTS; attempt += 1) {

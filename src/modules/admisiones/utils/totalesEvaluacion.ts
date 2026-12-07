@@ -11,7 +11,7 @@ export const esTotalCalculado = (item: Pick<EvaluacionAdmisionItem, 'codigo'>): 
 
 type Borrador = { puntajeAspirante?: number }
 
-const redondear = (valor: number): number => Math.round(valor * 100) / 100
+const aCentavos = (valor: number): number => Math.round(valor * 100)
 
 /**
  * Suma de los aspectos de un grupo (sin contar su fila de total). Usa lo que se está digitando si hay un borrador y lo
@@ -21,17 +21,15 @@ export const sumarAspectos = (
   items: EvaluacionAdmisionItem[],
   drafts: Record<number, Borrador | undefined>,
 ): number =>
-  redondear(
-    items
-      .filter((item) => !esTotalCalculado(item))
-      .reduce((total, item) => {
-        const draft = drafts[item.id]
-        const tieneBorrador = draft != null && Object.prototype.hasOwnProperty.call(draft, 'puntajeAspirante')
-        const valor = tieneBorrador ? draft.puntajeAspirante : item.puntajeAspirante
-        return total + (typeof valor === 'number' && Number.isFinite(valor) ? valor : 0)
-      }, 0),
-  )
+  items
+    .filter((item) => !esTotalCalculado(item))
+    .reduce((centavos, item) => {
+      const draft = drafts[item.id]
+      const tieneBorrador = draft != null && Object.prototype.hasOwnProperty.call(draft, 'puntajeAspirante')
+      const valor = tieneBorrador ? draft.puntajeAspirante : item.puntajeAspirante
+      return centavos + (typeof valor === 'number' && Number.isFinite(valor) ? aCentavos(valor) : 0)
+    }, 0) / 100
 
 /** Promedio de los totales de cada evaluador; sin evaluadores es 0. */
 export const promediarTotales = (totales: number[]): number =>
-  totales.length === 0 ? 0 : redondear(totales.reduce((suma, total) => suma + total, 0) / totales.length)
+  totales.length === 0 ? 0 : Math.round(totales.reduce((suma, total) => suma + aCentavos(total), 0) / totales.length) / 100

@@ -12,6 +12,9 @@ export const getOrdenEstadoEntrevista = (label: string | undefined): number => {
 export const getEstadoEntrevista = (items: EvaluacionAdmisionItem[], usuarioId: number) => {
   const propios = items.filter((item) => item.etapaEvaluacion === 'ENTREVISTA' &&
     item.codigo !== 'ENTREV' && item.evaluadorId === usuarioId)
+  if (propios.some(item => item.motivoExclusion)) {
+    return { total: 0, completos: 0, label: 'Excluido de la entrevista' }
+  }
   const completos = propios.filter((item) => typeof item.puntajeAspirante === 'number' &&
     Number.isFinite(item.puntajeAspirante) && Boolean(item.fechaRegistro?.trim())).length
   return {

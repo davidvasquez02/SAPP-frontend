@@ -37,6 +37,13 @@ export const prefetchInscripcionDocumentos = (tramiteId: number): Promise<void> 
   return request
 }
 
+export const loadInscripcionDocumentos = async (tramiteId: number): Promise<DocumentoTramiteUiItem[]> => {
+  await prefetchInscripcionDocumentos(tramiteId)
+  const documentos = getCachedDocumentos(tramiteId)
+  // Una transición puede invalidar la consulta mientras está en curso.
+  return documentos ?? loadInscripcionDocumentos(tramiteId)
+}
+
 export const invalidateInscripcionDocumentosCache = (tramiteId: number) => {
   pendingRequests.delete(tramiteId)
   return documentosCache.delete(tramiteId)

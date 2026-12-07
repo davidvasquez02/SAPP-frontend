@@ -66,6 +66,14 @@ test('detalle de inscripción: perfiles, navegación y finalización', async t =
     await ui.waitFor(() => assert.equal(v.queryAllByText('Sección activa: hoja-vida').length, 0))
     click(v, /^Examen de conocimiento/); await v.findByText('Sección activa: examen')
   })
+  await t.test('entrar directo a documentos inicia la validación al recibir el estado de la inscripción', async s => {
+    detail.estado = 'POR_VALIDAR_DOCUMENTOS'
+    enabled = false
+    const v = mount(s, { section: 'documentos' })
+    await ui.waitFor(() => assert.equal(mutations.filter(path => path.includes('cambioEstadoVal')).length, 1))
+    assert.ok((await v.findAllByText('VALIDANDO DOCUMENTOS')).length > 0)
+    assert.equal(mutations.filter(path => path.includes('cambioEstadoVal')).length, 1)
+  })
   await t.test('evaluación pendiente bloquea etapas y finalizar hasta iniciar', async s => {
     enabled = false; const v = mount(s, { section: 'documentos' }); await ready(v)
     assert.equal(v.getByRole('button', { name: /^Hoja de vida/ }).disabled, true)
