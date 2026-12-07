@@ -1,5 +1,9 @@
 # SAPP Frontend — sistema de apoyo a posgrados EISI–UIS
 
+## Presentación de adjuntos pendientes
+
+El detalle de la solicitud y la pantalla de reintento presentan los adjuntos pendientes con el selector de archivos del SAPP y estilos adaptados a escritorio y móvil. Cada archivo fallido muestra su nombre y el motivo del error.
+
 ## Estado inicial de admisión
 
 El detalle de inscripción, las tarjetas de convocatoria y la vista docente muestran **POR CARGAR DOCUMENTOS**. Cuando el aspirante completa la carga de los documentos obligatorios, la inscripción pasa a **Por validar documentos**.

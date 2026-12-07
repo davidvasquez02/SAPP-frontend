@@ -120,10 +120,16 @@ test('listados de solicitudes: filtros, separación de asignadas y navegación',
     assert.ok(v.getByText(/La solicitud #777 está radicada/))
     assert.equal(v.queryByRole('button', { name: 'Registrar solicitud' }), null)
     fallaSegundo = false
+    const reemplazo = v.getByLabelText('Reemplazar PDF de Formato')
+    const bytes = new TextEncoder().encode('%PDF corregido')
+    const archivo = new ui.dom.window.File([bytes], 'formato-corregido.pdf', { type: 'application/pdf' })
+    archivo.arrayBuffer = async () => bytes.buffer
+    ui.fireEvent.change(reemplazo, { target: { files: [archivo] } })
+    assert.ok(v.getByText('formato-corregido.pdf'))
     ui.fireEvent.click(v.getByRole('button', { name: 'Reintentar carga' }))
     await v.findByText('Solicitud y documentos registrados correctamente.')
     assert.equal(solicitudes, 1)
-    assert.deepEqual(cargados, [[777, 'tesis.pdf'], [777, 'formato.pdf'], [777, 'formato.pdf']])
+    assert.deepEqual(cargados, [[777, 'tesis.pdf'], [777, 'formato.pdf'], [777, 'formato-corregido.pdf']])
   })
   await t.test('error de catálogo estudiantil conserva listado visible', async s => {
     fail = 'tipoSolicitud'; const v = mount(s, Student); await ready(v); await v.findByText('Consulta sintética fallida')

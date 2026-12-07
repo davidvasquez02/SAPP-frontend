@@ -1,3 +1,8 @@
+## Presentación de adjuntos pendientes
+
+- AdjuntosPendientes y SolicitudesEstudianteView comparten la hoja AdjuntosPendientes.css y el selector FileSelectButton. El detalle agrupa los campos y el reintento muestra una fila por archivo pendiente. Las pruebas verifican el nombre seleccionado y el reintento con un archivo reemplazado sobre la misma radicación.
+- La compilación y las 50 pruebas focalizadas pasaron. Edge comprobó las dos vistas en escritorio claro y móvil oscuro con nombres de archivo largos. npm test y npm run test:coverage dieron 675 de 713 aprobadas, con los mismos 38 fallos reproducidos en la copia de HEAD 06391b2. Cobertura global de líneas 85,72 % frente a 85,67 % en HEAD. El verificador incluyó los 367 archivos de src. AdjuntosPendientes alcanzó 85,00 % de líneas y SolicitudesEstudianteView, 90,28 %. Logs locales con prefijo .adjuntos-presentacion-.
+
 ## Estado inicial de admisión
 
 - El frontend privado unifica el nombre **POR CARGAR DOCUMENTOS** al recibir la etiqueta nueva, la anterior o la sigla interna ENCONST. La prueba de detalle cubre ambas etiquetas y las pruebas de admisiones verifican tarjetas de convocatoria y vista docente.

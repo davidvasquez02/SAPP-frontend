@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../../context/Auth'
 import { BackButton } from '../../../../components'
+import { FileSelectButton } from '../../../../components/FileSelectButton/FileSelectButton'
 import { uploadDocument } from '../../../../api/documentUploadService'
 import { fileToBase64 } from '../../../../utils/fileToBase64'
 import { sha256Hex } from '../../../../utils/sha256'
@@ -28,6 +29,7 @@ import {
 } from '../../utils/estadoSolicitud'
 import SolicitudesFiltersBar from '../SolicitudesFiltersBar/SolicitudesFiltersBar'
 import { compareSolicitudesDesc } from '../../utils/ordenSolicitudes'
+import '../DocumentosAdjuntos/AdjuntosPendientes.css'
 import './SolicitudesEstudianteView.css'
 
 interface AdjuntoPendiente {
@@ -380,16 +382,24 @@ const SolicitudesEstudianteView = ({
       ) : error ? (
         <p className="solicitudes-estudiante-view__status solicitudes-estudiante-view__status--error">{error}</p>
       ) : cargaPendiente ? (
-        <section aria-label="Documentos pendientes de carga">
-          <p role="status">La solicitud #{cargaPendiente.solicitudId} está radicada. Reintenta los archivos pendientes.</p>
-          <ul>
+        <section className="adjuntos-pendientes" aria-label="Documentos pendientes de carga">
+          <h3>Adjuntos pendientes</h3>
+          <p className="adjuntos-pendientes__message" role="status">
+            La solicitud #{cargaPendiente.solicitudId} está radicada. Reintenta los archivos pendientes.
+          </p>
+          <ul className="adjuntos-pendientes__list">
             {cargaPendiente.archivos.map((documento, index) => (
-              <li key={index}>
-                <p>{documento.nombre} · {documento.file.name}</p>
-                {documento.error && <p role="alert">{documento.error}</p>}
-                <label>
-                  Reemplazar {documento.file.name}
-                  <input type="file" accept={PDF_FILE_ACCEPT} disabled={saving} onChange={event => {
+              <li className="adjuntos-pendientes__item" key={index}>
+                <div className="adjuntos-pendientes__file-details">
+                  <strong>{documento.nombre}</strong>
+                  <p className="adjuntos-pendientes__filename">{documento.file.name}</p>
+                  {documento.error && <p className="adjuntos-pendientes__message adjuntos-pendientes__message--error" role="alert">{documento.error}</p>}
+                </div>
+                <FileSelectButton
+                  accept={PDF_FILE_ACCEPT}
+                  aria-label={'Reemplazar PDF de ' + documento.nombre}
+                  disabled={saving}
+                  onChange={event => {
                     const file = event.target.files?.[0]
                     if (!file) return
                     setCargaPendiente(actual => actual && ({
@@ -401,14 +411,18 @@ const SolicitudesEstudianteView = ({
                           : { ...adjunto, error: 'Selecciona un archivo PDF para reemplazar el original.' }
                       }),
                     }))
-                  }} />
-                </label>
+                  }}
+                >
+                  Reemplazar PDF
+                </FileSelectButton>
               </li>
             ))}
           </ul>
-          <button type="button" className="solicitudes-estudiante-view__primary" disabled={saving} onClick={() => void reintentarAdjuntos()}>
-            {saving ? 'Cargando documentos...' : 'Reintentar carga'}
-          </button>
+          <div className="adjuntos-pendientes__actions">
+            <button type="button" className="adjuntos-pendientes__action" disabled={saving} onClick={() => void reintentarAdjuntos()}>
+              {saving ? 'Cargando documentos...' : 'Reintentar carga'}
+            </button>
+          </div>
         </section>
       ) : viewMode === 'LIST' ? (
         <>

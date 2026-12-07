@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { FileSelectButton } from '../../../../components/FileSelectButton/FileSelectButton'
 import { getChecklistDocumentos } from '../../../../api/documentChecklistService'
 import type { DocumentChecklistItemDto } from '../../../../api/documentChecklistTypes'
 import type { DocumentUploadResponseDto } from '../../../../api/documentUploadTypes'
@@ -8,6 +9,7 @@ import { isPdfFile, PDF_FILE_ACCEPT } from '../../../../shared/files/pdfFile'
 import { fileToBase64 } from '../../../../utils/fileToBase64'
 import { sha256Hex } from '../../../../utils/sha256'
 import { esCartaRespuestasTg } from '../../utils/documentosSolicitud'
+import './AdjuntosPendientes.css'
 
 interface AdjuntosPendientesProps {
   solicitudId: number
@@ -75,38 +77,58 @@ export default function AdjuntosPendientes({ solicitudId, codigoTipoTramite, onU
 
   if (pendientes.length === 0 && !error && !cargado) return null
   return (
-    <section className="solicitud-detalle-page__signature-actions" aria-label="Adjuntos pendientes">
+    <section className="adjuntos-pendientes" aria-label="Adjuntos pendientes">
       <h3>Adjuntos pendientes</h3>
-      {error && <p role="alert">{error}</p>}
-      {cargado && <p role="status">{cargado}</p>}
+      {error && <p className="adjuntos-pendientes__message adjuntos-pendientes__message--error" role="alert">{error}</p>}
+      {cargado && <p className="adjuntos-pendientes__message" role="status">{cargado}</p>}
       {pendientes.length > 0 ? (
         <form onSubmit={event => { event.preventDefault(); void cargar() }}>
-          <label>
-            Tipo de documento pendiente
-            <select value={tipoId ?? ''} disabled={saving} onChange={event => {
-              setTipoId(event.target.value ? Number(event.target.value) : null)
-              setFile(null)
-            }}>
-              <option value="">Selecciona el documento</option>
-              {pendientes.map(item => (
-                <option key={item.idTipoDocumentoTramite} value={item.idTipoDocumentoTramite}>
-                  {item.nombreTipoDocumentoTramite}
-                </option>
-              ))}
-            </select>
-          </label>
-          {tipoId != null && (
-            <label>
-              Archivo PDF pendiente
-              <input key={tipoId} type="file" accept={PDF_FILE_ACCEPT} disabled={saving}
-                onChange={event => setFile(event.target.files?.[0] ?? null)} />
+          <div className="adjuntos-pendientes__fields">
+            <label className="adjuntos-pendientes__field">
+              Tipo de documento pendiente
+              <select value={tipoId ?? ''} disabled={saving} onChange={event => {
+                setTipoId(event.target.value ? Number(event.target.value) : null)
+                setFile(null)
+              }}>
+                <option value="">Selecciona el documento</option>
+                {pendientes.map(item => (
+                  <option key={item.idTipoDocumentoTramite} value={item.idTipoDocumentoTramite}>
+                    {item.nombreTipoDocumentoTramite}
+                  </option>
+                ))}
+              </select>
             </label>
-          )}
-          <button type="submit" className="solicitud-detalle-page__save" disabled={!file || saving}>
-            {saving ? 'Cargando PDF...' : 'Adjuntar PDF'}
-          </button>
+            {tipoId != null && (
+              <div className="adjuntos-pendientes__field">
+                <span>Archivo PDF pendiente</span>
+                <div className="adjuntos-pendientes__picker">
+                  <FileSelectButton
+                    key={tipoId}
+                    accept={PDF_FILE_ACCEPT}
+                    aria-label="Archivo PDF pendiente"
+                    disabled={saving}
+                    onChange={event => setFile(event.target.files?.[0] ?? null)}
+                  >
+                    Seleccionar PDF
+                  </FileSelectButton>
+                  {file && <span className="adjuntos-pendientes__filename" role="status">{file.name}</span>}
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="adjuntos-pendientes__actions">
+            <button type="submit" className="adjuntos-pendientes__action" disabled={!file || saving}>
+              {saving ? 'Cargando PDF...' : 'Adjuntar PDF'}
+            </button>
+          </div>
         </form>
-      ) : error && <button type="button" onClick={() => void consultar()}>Reintentar consulta</button>}
+      ) : error && (
+        <div className="adjuntos-pendientes__actions">
+          <button type="button" className="adjuntos-pendientes__action" onClick={() => void consultar()}>
+            Reintentar consulta
+          </button>
+        </div>
+      )}
     </section>
   )
 }
