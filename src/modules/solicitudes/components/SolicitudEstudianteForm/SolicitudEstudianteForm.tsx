@@ -2,6 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { TIPO_TEMA_TRABAJO_GRADO_ID } from '../../../trabajos-grado/constants'
 import { DocumentUploadCard } from '../../../../components'
 import { AvisoFirma } from '../AvisoFirma/AvisoFirma'
+import { AvisoInformativo } from '../AvisoFirma/AvisoInformativo'
+import { getSolicitudesAcademicasByEstudiante } from '../../api/solicitudesAcademicasService'
+import { envioEnTramite, enviosDeTema, ordinalEnvio } from '../../../trabajos-grado/envioTema'
+import type { SolicitudAcademicaDto } from '../../api/types'
 import { getDocumentosPorTipoTramite } from '../../../../api/tramiteDocumentService'
 import type { TramiteDocumentoDto } from '../../../../api/tramiteDocumentTypes'
 import type { DocumentUploadItem } from '../../../documentos/types/documentUploadTypes'
@@ -166,6 +170,7 @@ const SolicitudEstudianteForm = ({
   const [loadingDocumentos, setLoadingDocumentos] = useState(false)
   const [documentosError, setDocumentosError] = useState<string | null>(null)
   const [observaciones, setObservaciones] = useState('')
+  const [enviosPrevios, setEnviosPrevios] = useState<SolicitudAcademicaDto[]>([])
   const [tituloTrabajo, setTituloTrabajo] = useState(initialValues?.tituloTrabajo ?? '')
   const [resumenTrabajo, setResumenTrabajo] = useState(initialValues?.resumenTrabajo ?? '')
   const [modalidades, setModalidades] = useState<ModalidadContraprestacionDto[]>([])
@@ -365,6 +370,20 @@ const SolicitudEstudianteForm = ({
     }
   }, [isHomologacion, programaId])
 
+  const esEnvioTema = tipoSolicitudId === TIPO_TEMA_TRABAJO_GRADO_ID
+  const temaPendiente = esEnvioTema ? envioEnTramite(enviosPrevios) : undefined
+  const esNuevoEnvioTema = esEnvioTema && enviosPrevios.length > 0
+
+  useEffect(() => {
+    if (!esEnvioTema) return
+    let vigente = true
+    getSolicitudesAcademicasByEstudiante(estudianteId)
+      .then((solicitudes) => { if (vigente) setEnviosPrevios(enviosDeTema(solicitudes)) })
+      // sin la lista, las mismas reglas las aplica el servidor al registrar
+      .catch(() => { if (vigente) setEnviosPrevios([]) })
+    return () => { vigente = false }
+  }, [esEnvioTema, estudianteId])
+
   const handleFileChange = (documentoId: number, file: File | null) => {
     const invalidFile = file !== null && !isPdfFile(file)
     setDocumentosDraft((current) =>
@@ -412,6 +431,14 @@ const SolicitudEstudianteForm = ({
   }
 
   const validate = (): boolean => {
+    if (temaPendiente) {
+      setErrorMsg(`Ya tienes un envío de tema en trámite (solicitud #${temaPendiente.id}).`)
+      return false
+    }
+    if (esNuevoEnvioTema && !observaciones.trim()) {
+      setErrorMsg('Explica en las observaciones por qué envías el tema nuevamente.')
+      return false
+    }
     if (tipoSolicitudId === null) {
       setErrorMsg('Debes seleccionar un tipo de trámite.')
       return false
@@ -744,6 +771,12 @@ const SolicitudEstudianteForm = ({
         <AvisoFirma modo="ESTUDIANTE" />
       ) : null}
 
+      {temaPendiente && (
+        <AvisoInformativo titulo="Ya tienes un envío de tema en trámite">
+          <p>La solicitud #{temaPendiente.id} aún no se ha resuelto. Podrás crear otra cuando tenga respuesta.</p>
+        </AvisoInformativo>
+      )}
+
       {requiereTituloTrabajo && (
         <div className="solicitud-estudiante-form__section">
           <h4>{configuracionDatosTrabajo.esExamenDoctoral ? 'Información del examen doctoral' : 'Información del trabajo de grado'}</h4>
@@ -998,8 +1031,10 @@ const SolicitudEstudianteForm = ({
       <div className="solicitud-estudiante-form__section">
         <h4>Documentos</h4>
         {selectedTipoLabel && <p className="solicitud-estudiante-form__help">Requisitos para: {selectedTipoLabel}</p>}
-        {tipoSolicitudId === TIPO_TEMA_TRABAJO_GRADO_ID && (
-          <p className="solicitud-estudiante-form__help">Presenta el tema en español e inglés, en un único formato y archivo PDF.</p>
+        {esEnvioTema && (
+          <AvisoInformativo titulo="Idiomas del tema">
+            <p>Si tu tema tiene versión en inglés, preséntalo en ambos idiomas en un solo documento y en una sola solicitud.</p>
+          </AvisoInformativo>
         )}
 
         {loadingDocumentos ? (
@@ -1029,17 +1064,22 @@ const SolicitudEstudianteForm = ({
       </div>
 
       <div className="solicitud-estudiante-form__section">
-        <label htmlFor="observaciones">Observaciones</label>
+        <label htmlFor="observaciones">
+          {esNuevoEnvioTema ? '¿Por qué envías el tema nuevamente? *' : 'Observaciones'}
+        </label>
         <textarea
           id="observaciones"
           rows={4}
           value={observaciones}
+          required={esNuevoEnvioTema}
           onChange={(event) => setObservaciones(event.target.value)}
-          placeholder="Describe detalles relevantes para tu solicitud"
+          placeholder={esNuevoEnvioTema
+            ? `Este es tu ${ordinalEnvio(enviosPrevios.length + 1).toLowerCase()} de tema: explica el motivo de esta nueva solicitud`
+            : 'Describe detalles relevantes para tu solicitud'}
         />
       </div>
 
-      <button type="submit" className="solicitud-estudiante-form__submit" disabled={loadingSubmit}>
+      <button type="submit" className="solicitud-estudiante-form__submit" disabled={loadingSubmit || temaPendiente !== undefined}>
         {loadingSubmit ? 'Registrando...' : 'Registrar solicitud'}
       </button>
     </form>

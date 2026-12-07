@@ -43,6 +43,8 @@ import ProcesoEvaluacionPanel from '../../modules/trabajos-grado/evaluacion/Proc
 import ProcesoEvaluacionEstudiante from '../../modules/trabajos-grado/evaluacion/ProcesoEvaluacionEstudiante'
 import AjustesEstudiantePanel from '../../modules/trabajos-grado/evaluacion/AjustesEstudiantePanel'
 import { AvisoFirma } from '../../modules/solicitudes/components/AvisoFirma/AvisoFirma'
+import { EnviosTemaPanel } from '../../modules/trabajos-grado/EnviosTemaPanel'
+import { TIPO_TEMA_TRABAJO_GRADO_ID } from '../../modules/trabajos-grado/constants'
 import { getProcesoEvaluacion } from '../../modules/trabajos-grado/evaluacion/api'
 import type { ProcesoEvaluacionTg } from '../../modules/trabajos-grado/evaluacion/types'
 import './SolicitudDetallePage.css'
@@ -668,6 +670,10 @@ const SolicitudDetallePage = () => {
                 <dd>{formatDate(solicitud.fechaResolucion)}</dd>
               </div>
             </dl>
+
+            {isCoordinador && solicitud.tipoSolicitudId === TIPO_TEMA_TRABAJO_GRADO_ID && (
+              <EnviosTemaPanel key={solicitud.id} solicitud={solicitud} />
+            )}
 
             <section className="solicitud-detalle-page__ficha" aria-labelledby="informacion-solicitud">
               <h3 id="informacion-solicitud">{tituloSeccion}</h3>
