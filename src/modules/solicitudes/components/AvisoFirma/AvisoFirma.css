@@ -1,60 +1,43 @@
+/* mismo estilo de los avisos informativos de los demás módulos */
 .aviso-firma {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
-  gap: 0.75rem;
-  border: 1px solid;
-  border-left-width: 6px;
+  gap: 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--primary), var(--outline) 45%);
   border-radius: var(--radius-md);
-  padding: 0.9rem 1rem;
-}
-
-/* el texto va en el tono oscuro del mismo color del fondo */
-.aviso-firma--sistema {
-  border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary), var(--surface) 90%);
-  color: color-mix(in srgb, var(--primary), black 40%);
-}
-
-.aviso-firma--estudiante,
-.aviso-firma--general {
-  border-color: var(--warning);
-  background: color-mix(in srgb, var(--warning), var(--surface) 88%);
-  color: color-mix(in srgb, var(--warning), black 50%);
+  padding: 0.85rem 1rem;
+  background: color-mix(in srgb, var(--primary), var(--surface) 92%);
+  color: var(--text-primary);
 }
 
 .aviso-firma__icono {
   display: grid;
-  width: 1.9rem;
-  height: 1.9rem;
+  width: 1.35rem;
+  height: 1.35rem;
   place-items: center;
+  border: 2px solid var(--primary);
   border-radius: 999px;
-  color: var(--surface);
-  font-weight: 900;
-}
-
-.aviso-firma--sistema .aviso-firma__icono {
-  background: color-mix(in srgb, var(--primary), black 40%);
-}
-
-.aviso-firma--estudiante .aviso-firma__icono,
-.aviso-firma--general .aviso-firma__icono {
-  background: color-mix(in srgb, var(--warning), black 50%);
+  color: var(--primary);
+  font-family: Georgia, serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .aviso-firma strong {
   display: block;
-  font-size: 1rem;
 }
 
 .aviso-firma p {
   margin: 0.25rem 0 0;
+  color: var(--text-secondary);
   line-height: 1.45;
 }
 
 .aviso-firma a {
   display: inline-block;
   margin-top: 0.35rem;
-  color: inherit;
+  color: var(--primary);
   font-weight: 700;
 }

@@ -21,7 +21,7 @@ const CONTENIDO: Record<ModoFirma, { titulo: string; texto: string }> = {
 
 export const AvisoFirma = ({ modo }: { modo: ModoFirma }) => (
   <div className={`aviso-firma aviso-firma--${modo.toLowerCase()}`} role="note">
-    <span className="aviso-firma__icono" aria-hidden="true">{modo === 'SISTEMA' ? '✓' : '!'}</span>
+    <span className="aviso-firma__icono" aria-hidden="true">i</span>
     <div>
       <strong>{CONTENIDO[modo].titulo}</strong>
       <p>{CONTENIDO[modo].texto}</p>
