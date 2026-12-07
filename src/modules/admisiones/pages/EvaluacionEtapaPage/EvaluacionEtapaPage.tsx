@@ -542,16 +542,24 @@ const EvaluacionEtapaPage = ({ title, etapa, embedded = false }: EvaluacionEtapa
                     <textarea value={exclusion.motivo} maxLength={1000} required
                       onChange={event => setExclusion({ evaluadorId, motivo: event.target.value })} />
                   </label>
-                  <button className="button round" type="submit" disabled={!exclusion.motivo.trim() || guardandoExclusion}>
-                    Confirmar exclusión
-                  </button>
-                  <button className="button round border" type="button" disabled={guardandoExclusion} onClick={() => setExclusion(null)}>
-                    Cancelar
-                  </button>
+                  <div className="evaluacion-etapa-page__exclusion-actions">
+                    <button className="evaluacion-etapa-page__exclusion-button" type="button"
+                      disabled={guardandoExclusion} onClick={() => setExclusion(null)}>
+                      Cancelar
+                    </button>
+                    <button className="evaluacion-etapa-page__exclusion-button evaluacion-etapa-page__exclusion-button--primary"
+                      type="submit" disabled={!exclusion.motivo.trim() || guardandoExclusion}>
+                      Confirmar exclusión
+                    </button>
+                  </div>
                 </form>
               ) : (
-                <button className="button round border" type="button" disabled={guardandoExclusion}
-                  onClick={() => setExclusion({ evaluadorId, motivo: '' })}>Excluir evaluador</button>
+                <div className="evaluacion-etapa-page__exclusion-toolbar">
+                  <button className="evaluacion-etapa-page__exclusion-button" type="button"
+                    disabled={guardandoExclusion} onClick={() => setExclusion({ evaluadorId, motivo: '' })}>
+                    Excluir evaluador
+                  </button>
+                </div>
               ))}
               <EvaluacionEtapaSection
                 title="Componentes evaluados"

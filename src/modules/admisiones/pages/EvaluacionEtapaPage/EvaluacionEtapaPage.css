@@ -180,10 +180,93 @@
   font-size: 1.2rem;
   color: var(--text-primary);
 }
-.evaluacion-etapa-page__exclusion { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-block: .75rem; }
-.evaluacion-etapa-page__exclusion label { display: grid; gap: .35rem; flex: 1 1 16rem; }
-.evaluacion-etapa-page__exclusion textarea { min-height: 4rem; border: 1px solid var(--outline); border-radius: .5rem; padding: .5rem; background: var(--surface); color: var(--on-surface); }
-.evaluacion-etapa-page__exclusion textarea:focus-visible { outline: 2px solid var(--primary); }
+.evaluacion-etapa-page__exclusion-toolbar,
+.evaluacion-etapa-page__exclusion-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+
+.evaluacion-etapa-page__exclusion-toolbar {
+  margin-bottom: .85rem;
+}
+
+.evaluacion-etapa-page__exclusion {
+  display: grid;
+  gap: .9rem;
+  max-width: 42rem;
+  margin: 0 0 1rem auto;
+  padding: 1rem;
+  border: 1px solid var(--outline);
+  border-radius: 1rem;
+  background: var(--surface-container-low);
+}
+
+.evaluacion-etapa-page__exclusion label {
+  display: grid;
+  gap: .45rem;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.evaluacion-etapa-page__exclusion textarea {
+  width: 100%;
+  min-height: 5rem;
+  box-sizing: border-box;
+  padding: .65rem .75rem;
+  border: 1px solid var(--outline);
+  border-radius: .75rem;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+button.evaluacion-etapa-page__exclusion-button {
+  min-height: 2.5rem;
+  padding: .45rem 1rem;
+  border: 1px solid var(--outline);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+button.evaluacion-etapa-page__exclusion-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+}
+
+button.evaluacion-etapa-page__exclusion-button--primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+button.evaluacion-etapa-page__exclusion-button--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 90%, var(--on-primary));
+}
+
+button.evaluacion-etapa-page__exclusion-button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.evaluacion-etapa-page__exclusion textarea:focus-visible,
+button.evaluacion-etapa-page__exclusion-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 460px) {
+  .evaluacion-etapa-page__exclusion-actions > button {
+    flex: 1 1 auto;
+  }
+}
 
 .evaluacion-etapa-page__group-toggle { display: none; }
 

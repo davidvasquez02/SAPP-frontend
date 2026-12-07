@@ -1,5 +1,9 @@
 # SAPP Frontend — sistema de apoyo a posgrados EISI–UIS
 
+## Presentación de la exclusión de evaluadores
+
+En la entrevista de admisiones, **Excluir evaluador** abre una tarjeta con el motivo obligatorio y las acciones de cancelar y confirmar. Sus controles usan los estilos del SAPP y se adaptan al ancho de la pantalla.
+
 ## Convocatoria destacada en admisiones
 
 La portada muestra por programa la convocatoria abierta del período actual o, si está cerrada, la abierta del período más reciente. La tarjeta incluye el período. Si ninguna está abierta, la convocatoria del período actual sigue disponible para consulta cuando existe.

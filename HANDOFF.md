@@ -1,3 +1,9 @@
+## Presentación de la exclusión de evaluadores
+
+- EvaluacionEtapaPage separa la acción de excluir de la tabla y presenta el motivo en una tarjeta con botones de confirmación y cancelación. Los estilos usan tokens del tema para claro y oscuro.
+- La prueba de entrevista verifica que cancelar cierra el formulario sin enviar y que al abrirlo de nuevo se exige el motivo antes de confirmar.
+- Pasaron la compilación y la prueba específica de exclusión. Edge verificó cancelación y confirmación en escritorio claro y móvil oscuro. Las suites generales registraron 686 de 723 aprobadas, con los 37 fallos ya observados. Cobertura global de líneas 85,91 % sobre todo src. Logs locales con prefijo .exclusion-visual-.
+
 ## Convocatoria destacada en admisiones
 
 - AdmisionesHomePage prioriza la convocatoria vigente del semestre actual, luego la vigente de mayor período y finalmente la del semestre actual para consulta. Reutiliza vigente de la API, que evalúa las fechas de inicio y fin de forma inclusiva. El encabezado identifica el período destacado.

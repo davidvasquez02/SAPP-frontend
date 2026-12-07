@@ -95,6 +95,11 @@ test('evaluación por etapa: notas, borradores y propiedad de entrevista', async
     ]
     const v = mount(s, { etapa: 'ENTREVISTA' })
     ui.fireEvent.click(await v.findByRole('button', { name: 'Excluir evaluador' }))
+    ui.fireEvent.change(v.getByLabelText('Motivo de exclusión'), { target: { value: 'Borrador' } })
+    ui.fireEvent.click(v.getByRole('button', { name: 'Cancelar' }))
+    assert.equal(v.queryByLabelText('Motivo de exclusión'), null)
+    assert.equal(writes.length, 0)
+    ui.fireEvent.click(v.getByRole('button', { name: 'Excluir evaluador' }))
     const confirm = v.getByRole('button', { name: 'Confirmar exclusión' })
     assert.equal(confirm.disabled, true)
     ui.fireEvent.change(v.getByLabelText('Motivo de exclusión'), { target: { value: '  No asistió  ' } })
