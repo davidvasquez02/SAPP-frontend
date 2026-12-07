@@ -1,80 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getSolicitudesAcademicasByEstudiante } from '../../modules/solicitudes/api/solicitudesAcademicasService'
-import { getSolicitudDocumentosAdjuntos } from '../../modules/solicitudes/api/solicitudDocumentosService'
 import type { SolicitudAcademicaDto } from '../../modules/solicitudes/api/types'
-import type { SolicitudDocumentoAdjuntoDto } from '../../modules/solicitudes/types/documentosAdjuntos'
-import DocumentosAdjuntos from '../../modules/solicitudes/components/DocumentosAdjuntos/DocumentosAdjuntos'
-import { formatFechaSolicitudDocumental, seleccionarSolicitudesDocumentales } from './solicitudesDocumentales'
+import SolicitudDocumentosCard from './SolicitudDocumentosCard'
+import { seleccionarSolicitudesDocumentales } from './solicitudesDocumentales'
 
 const PAGE_SIZE = 5
-
-interface SolicitudDocumentosCardProps {
-  solicitud: SolicitudAcademicaDto
-  active: boolean
-}
-
-const SolicitudDocumentosCard = ({ solicitud, active }: SolicitudDocumentosCardProps) => {
-  const [documentos, setDocumentos] = useState<SolicitudDocumentoAdjuntoDto[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [retry, setRetry] = useState(0)
-  const loadedRef = useRef(false)
-  const codigoTipoTramite = solicitud.tipoTramiteCodigo?.trim() ?? ''
-
-  useEffect(() => {
-    if (!active || loadedRef.current || !codigoTipoTramite) return
-    let ignore = false
-    getSolicitudDocumentosAdjuntos({ tramiteId: solicitud.id, codigoTipoTramite })
-      .then((data) => {
-        if (ignore) return
-        setDocumentos(data)
-        loadedRef.current = true
-      })
-      .catch((err: unknown) => {
-        if (ignore) return
-        loadedRef.current = true
-        setError(err instanceof Error ? err.message : 'No fue posible cargar los documentos de esta solicitud.')
-      })
-      .finally(() => {
-        if (!ignore) setIsLoading(false)
-      })
-    return () => { ignore = true }
-  }, [active, codigoTipoTramite, solicitud.id, retry])
-
-  return (
-    <article className="estudiante-detalle__tab-card">
-      <header className="estudiante-detalle__tab-card-header">
-        <h3>{solicitud.tipoSolicitud || 'Solicitud académica'} · #{solicitud.id}</h3>
-        <span className="estudiante-detalle__badge estudiante-detalle__badge--neutral">{solicitud.estado}</span>
-      </header>
-      <div className="estudiante-detalle__tab-card-meta">
-        <p>Fecha de registro: {formatFechaSolicitudDocumental(solicitud.fechaRegistro)}</p>
-      </div>
-      {codigoTipoTramite ? (
-        <DocumentosAdjuntos
-          documentos={documentos}
-          isLoading={isLoading}
-          error={error}
-          onRetry={() => {
-            loadedRef.current = false
-            setIsLoading(true)
-            setError(null)
-            setRetry((value) => value + 1)
-          }}
-        />
-      ) : (
-        <p className="estudiante-detalle__mini-status">Esta solicitud no tiene un tipo de trámite asociado para consultar sus documentos.</p>
-      )}
-    </article>
-  )
-}
 
 interface SolicitudesDocumentosEstudianteProps {
   estudianteId: number
   active: boolean
+  /** Si se indica, solo se listan las solicitudes de esos tipos (códigos de tipo de solicitud). */
+  tipos?: readonly string[]
+  /** Muestra en cada solicitud el acta en la que se aprobó. */
+  mostrarActa?: boolean
+  mensajeSinSolicitudes?: string
 }
 
-const SolicitudesDocumentosEstudiante = ({ estudianteId, active }: SolicitudesDocumentosEstudianteProps) => {
+const SolicitudesDocumentosEstudiante = ({
+  estudianteId,
+  active,
+  tipos,
+  mostrarActa = false,
+  mensajeSinSolicitudes = 'No hay solicitudes registradas para este estudiante.',
+}: SolicitudesDocumentosEstudianteProps) => {
   const [solicitudes, setSolicitudes] = useState<SolicitudAcademicaDto[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -90,7 +38,8 @@ const SolicitudesDocumentosEstudiante = ({ estudianteId, active }: SolicitudesDo
     getSolicitudesAcademicasByEstudiante(estudianteId)
       .then((data) => {
         if (ignore) return
-        setSolicitudes(data.filter((solicitud) => solicitud.estudianteId === estudianteId))
+        setSolicitudes(data.filter((solicitud) => solicitud.estudianteId === estudianteId
+          && (!tipos || tipos.includes((solicitud.tipoSolicitudCodigo ?? '').trim().toUpperCase()))))
         loadedRef.current = true
       })
       .catch((err: unknown) => {
@@ -102,7 +51,7 @@ const SolicitudesDocumentosEstudiante = ({ estudianteId, active }: SolicitudesDo
         if (!ignore) setIsLoading(false)
       })
     return () => { ignore = true }
-  }, [active, estudianteId, retry])
+  }, [active, estudianteId, tipos, retry])
 
   const resultado = useMemo(() => seleccionarSolicitudesDocumentales(solicitudes, {
     busqueda, estado, pagina, pageSize: PAGE_SIZE,
@@ -121,7 +70,7 @@ const SolicitudesDocumentosEstudiante = ({ estudianteId, active }: SolicitudesDo
       }}>Reintentar</button>
     </div>
   )
-  if (solicitudes.length === 0) return <p className="estudiante-detalle__mini-status">No hay solicitudes registradas para este estudiante.</p>
+  if (solicitudes.length === 0) return <p className="estudiante-detalle__mini-status">{mensajeSinSolicitudes}</p>
 
   return (
     <div className="estudiante-detalle__tab-grid">
@@ -142,7 +91,7 @@ const SolicitudesDocumentosEstudiante = ({ estudianteId, active }: SolicitudesDo
       </div>
       {resultado.items.length === 0 ? <p className="estudiante-detalle__mini-status">No hay solicitudes que coincidan con los filtros.</p> : null}
       {resultado.items.map((solicitud) => (
-        <SolicitudDocumentosCard key={solicitud.id} solicitud={solicitud} active={active} />
+        <SolicitudDocumentosCard key={solicitud.id} solicitud={solicitud} active={active} mostrarActa={mostrarActa} />
       ))}
       {resultado.totalPages > 1 ? (
         <nav className="estudiante-detalle__solicitudes-pagination" aria-label="Paginación de solicitudes del estudiante">

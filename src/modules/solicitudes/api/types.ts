@@ -24,6 +24,8 @@ export interface SolicitudAcademicaDto {
   actaNombre?: string | null
   actaFechaCreacion?: string | null
   actaTipoConsejo?: boolean | null
+  /** Referencia libre de la aprobación en los trámites de trabajo de grado, en vez de un acta cargada. */
+  referenciaActa?: string | null
   estudianteId: number
   estudiante: string
   codigoEstudianteUis: string
