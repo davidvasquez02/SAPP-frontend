@@ -83,19 +83,13 @@ const getConvocatoriaDestacada = (
     );
   });
 
-  if (delPeriodoActual.length > 0) {
-    return [...delPeriodoActual].sort(
-      (a, b) =>
-        Number(isConvocatoriaVigente(b)) -
-        Number(isConvocatoriaVigente(a)),
-    )[0];
+  const vigenteDelPeriodoActual = delPeriodoActual.find(isConvocatoriaVigente);
+  if (vigenteDelPeriodoActual) {
+    return vigenteDelPeriodoActual;
   }
 
-  const vigentes = convocatorias.filter((convocatoria) =>
-    isConvocatoriaVigente(convocatoria),
-  );
-
-  return [...vigentes].sort(sortByPeriodoDesc)[0] ?? null;
+  const vigentes = convocatorias.filter(isConvocatoriaVigente);
+  return vigentes.sort(sortByPeriodoDesc)[0] ?? delPeriodoActual[0] ?? null;
 };
 
 const MOBILE_PROGRAM_QUERY = "(max-width: 900px)";
@@ -436,6 +430,7 @@ const AdmisionesHomePage = () => {
                           : convocatoriaEstaAbierta
                             ? "Convocatoria vigente"
                             : "Convocatoria más reciente"}
+                        {convocatoriaDestacada?.periodo ? ` · ${convocatoriaDestacada.periodo}` : null}
                       </span>
                       <span
                         className={`admisiones-current-callout__badge ${convocatoriaEstaAbierta

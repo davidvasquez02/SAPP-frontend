@@ -1,3 +1,9 @@
+## Convocatoria destacada en admisiones
+
+- AdmisionesHomePage prioriza la convocatoria vigente del semestre actual, luego la vigente de mayor período y finalmente la del semestre actual para consulta. Reutiliza vigente de la API, que evalúa las fechas de inicio y fin de forma inclusiva. El encabezado identifica el período destacado.
+- Se cubre el caso de 2026-2 cerrada y 2027-2 abierta, la prioridad del período actual si también está abierto y el caso sin convocatoria vigente.
+- Pasaron los dos casos nuevos, la compilación y el recorrido de Edge en escritorio y móvil. Las suites generales registraron 678 de 715 aprobadas y los 37 fallos corresponden al conjunto ya registrado en la validación anterior. Cobertura de líneas 85,90 % en todo src. Los logs locales empiezan por .admisiones-portada-.
+
 ## Presentación de adjuntos pendientes
 
 - AdjuntosPendientes y SolicitudesEstudianteView comparten la hoja AdjuntosPendientes.css y el selector FileSelectButton. El detalle agrupa los campos y el reintento muestra una fila por archivo pendiente. Las pruebas verifican el nombre seleccionado y el reintento con un archivo reemplazado sobre la misma radicación.

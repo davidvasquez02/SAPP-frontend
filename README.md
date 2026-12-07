@@ -1,5 +1,9 @@
 # SAPP Frontend — sistema de apoyo a posgrados EISI–UIS
 
+## Convocatoria destacada en admisiones
+
+La portada muestra por programa la convocatoria abierta del período actual o, si está cerrada, la abierta del período más reciente. La tarjeta incluye el período. Si ninguna está abierta, la convocatoria del período actual sigue disponible para consulta cuando existe.
+
 ## Presentación de adjuntos pendientes
 
 El detalle de la solicitud y la pantalla de reintento presentan los adjuntos pendientes con el selector de archivos del SAPP y estilos adaptados a escritorio y móvil. Cada archivo fallido muestra su nombre y el motivo del error.

@@ -42,6 +42,39 @@ test('admisiones: inicio, convocatoria y entrevistas del profesor', async t => {
     const v = mount(s); await v.findAllByRole('button', { name: /Entrar a la convocatoria/ }); assert.equal(v.getAllByRole('tab').length, 2)
     ui.fireEvent.click(v.getAllByRole('button', { name: /Entrar a la convocatoria/ })[0]); await v.findByText('Destino /admisiones/convocatoria/107')
   })
+  await t.test('destaca una convocatoria abierta si la del período actual está cerrada', async s => {
+    s.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-06T17:00:00Z') })
+    calls = [
+      { id: 150, programaId: 1, programa: 'MISI', periodo: '2026-2', vigente: false, fechaInicio: '2026-07-01', fechaFin: '2026-11-30' },
+      { id: 151, programaId: 1, programa: 'MISI', periodo: '2027-1', vigente: true, fechaInicio: '2026-11-28', fechaFin: '2026-12-10' },
+      { id: 152, programaId: 1, programa: 'MISI', periodo: '2027-2', vigente: true, fechaInicio: '2026-12-06', fechaFin: '2027-01-15' },
+      { id: 153, programaId: 1, programa: 'MISI', periodo: '2028-1', vigente: false, fechaInicio: '2027-07-01', fechaFin: '2027-11-30' },
+      { id: 154, programaId: 2, programa: 'DCC', periodo: '2026-2', vigente: true, fechaInicio: '2026-11-25', fechaFin: '2026-12-06' },
+      { id: 155, programaId: 2, programa: 'DCC', periodo: '2027-2', vigente: true, fechaInicio: '2026-12-03', fechaFin: '2027-01-10' },
+    ]
+    const v = mount(s)
+    assert.ok(await v.findByText(/Convocatoria vigente.*2027-2/))
+    assert.ok(v.getByText(/Convocatoria actual.*2026-2/))
+    const maestria = v.container.querySelector('#program-panel-1')
+    ui.fireEvent.click(ui.within(maestria).getByRole('button', { name: 'Convocatorias anteriores' }))
+    assert.ok(ui.within(maestria).getByRole('option', { name: '2026-2' }))
+    assert.equal(ui.within(maestria).queryByRole('option', { name: '2027-2' }), null)
+    ui.fireEvent.click(ui.within(maestria).getByRole('button', { name: /Entrar a la convocatoria/ }))
+    await v.findByText('Destino /admisiones/convocatoria/152')
+  })
+
+  await t.test('mantiene disponible la del período actual si ninguna está abierta', async s => {
+    s.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-06T17:00:00Z') })
+    calls = [
+      { id: 150, programaId: 1, programa: 'MISI', periodo: '2026-2', vigente: false },
+      { id: 153, programaId: 1, programa: 'MISI', periodo: '2028-1', vigente: false },
+    ]
+    const v = mount(s)
+    assert.ok(await v.findByText(/Convocatoria actual.*2026-2/))
+    ui.fireEvent.click(v.getByRole('button', { name: /Consultar convocatoria/ }))
+    await v.findByText('Destino /admisiones/convocatoria/150')
+  })
+
   await t.test('selector de convocatorias anteriores permite Escape y selección', async s => {
     const v = mount(s); await v.findByRole('button', { name: 'Convocatorias anteriores' }); const picker = v.getByRole('button', { name: 'Convocatorias anteriores' })
     ui.fireEvent.click(picker); ui.fireEvent.keyDown(picker, { key: 'Escape' }); assert.equal(v.queryAllByRole('listbox').length, 0)
