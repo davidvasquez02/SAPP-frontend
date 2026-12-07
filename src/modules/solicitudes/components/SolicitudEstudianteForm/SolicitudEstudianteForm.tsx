@@ -70,6 +70,8 @@ export interface SolicitudEstudianteInitialValues {
 interface SolicitudEstudianteFormProps {
   tipos: TipoSolicitudDto[]
   estudianteId: number
+  /** Programa del estudiante: define las materias que puede homologar. */
+  programaId?: number
   telefonoEstudiante: string
   correoEstudiante: string
   initialValues?: SolicitudEstudianteInitialValues
@@ -152,6 +154,7 @@ const EDICION_REVISTAS_CIENTIFICAS_MODALIDAD_ID = 2
 const SolicitudEstudianteForm = ({
   tipos,
   estudianteId,
+  programaId,
   telefonoEstudiante,
   correoEstudiante,
   initialValues,
@@ -331,7 +334,7 @@ const SolicitudEstudianteForm = ({
     setLoadingAsignaturas(true)
     setAsignaturasError(null)
 
-    Promise.all([getAsignaturasCatalogo(), getAsignaturasExternasActivas()])
+    Promise.all([getAsignaturasCatalogo(programaId), getAsignaturasExternasActivas()])
       .then(([asignaturas, externas]) => {
         if (mounted) {
           setAsignaturasCatalogo(asignaturas)
@@ -360,7 +363,7 @@ const SolicitudEstudianteForm = ({
     return () => {
       mounted = false
     }
-  }, [isHomologacion])
+  }, [isHomologacion, programaId])
 
   const handleFileChange = (documentoId: number, file: File | null) => {
     const invalidFile = file !== null && !isPdfFile(file)

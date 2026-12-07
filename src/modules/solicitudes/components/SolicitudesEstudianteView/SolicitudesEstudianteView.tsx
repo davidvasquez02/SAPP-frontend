@@ -475,6 +475,7 @@ const SolicitudesEstudianteView = ({
           <SolicitudEstudianteForm
             tipos={tiposSolicitud}
             estudianteId={estudianteId as number}
+            programaId={session?.kind === 'SAPP' ? session.user.estudiante?.programaId : undefined}
             telefonoEstudiante={telefonoEstudiante}
             correoEstudiante={correoEstudiante}
             initialValues={reintentoState?.solicitudBaseId != null ? reintentoState : undefined}
