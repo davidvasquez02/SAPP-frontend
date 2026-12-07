@@ -489,7 +489,7 @@ export const CreateConvocatoriaModal = ({
               disabled={isSubmitting || isLoadingOptions || Boolean(pendingAssignment)}
             >
               <option value="">Seleccione...</option>
-              {permiteCreacionConjunta && <option value={OPCION_AMBOS_PROGRAMAS}>MISI y DCC</option>}
+              {permiteCreacionConjunta && <option value={OPCION_AMBOS_PROGRAMAS}>Maestría y Doctorado</option>}
               {programas.map((programa) => (
                 <option key={programa.programaId} value={programa.programaId}>
                   {programa.programa}
